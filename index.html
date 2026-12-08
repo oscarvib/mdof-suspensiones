@@ -356,7 +356,7 @@ details.md>summary{font-size:15px}
 <p class="mu" id="nsh"></p>
 <div id="nv0">
 <div class="cvbar"><label>f mín (Hz) <input id="sf0" value="2" size="5"></label><label>f máx (Hz) <input id="sf1" value="500" size="5"></label><label>Puntos <input id="sfn" value="600" size="5"></label><label><input type="checkbox" id="slx"> eje de frecuencia logarítmico</label></div>
-<div class="cvbar nocalc"><label>Eje <select id="sax"><option value="0">x</option><option value="1">y</option><option value="2" selected>z</option><option value="3">giro x</option><option value="4">giro y</option><option value="5">giro z</option><option value="6">módulo (x, y, z)</option></select></label></div>
+<div class="cvbar nocalc"><label title="Eje global (x, y, z del modelo) de las gráficas por separado del desplegable de más abajo">Eje global de las gráficas por separado <select id="sax"><option value="0">x</option><option value="1">y</option><option value="2" selected>z</option><option value="3">giro x</option><option value="4">giro y</option><option value="5">giro z</option><option value="6">módulo (x, y, z)</option></select></label></div>
 <div class="cvbar nocalc"><label>Dirección de la atenuación <select id="sdr"><option value="z">z (eje axial del taco)</option><option value="x">x (eje radial)</option><option value="y">y (eje radial)</option><option value="xyz">x + y + z (energía)</option></select></label></div>
 <details class="nsd nocalc"><summary>Más opciones de las gráficas</summary><div class="cvbar"><label>Magnitud de la gráfica de sólidos <select id="sq"><option value="v">velocidad</option><option value="a">aceleración</option><option value="d">desplazamiento</option></select></label><label><input type="checkbox" id="slg" checked> escala logarítmica en esa gráfica</label><label>Polines <select id="spm"><option value="grp">una curva por polín</option><option value="all">una curva por taco</option></select></label></div></details>
 <div id="swres"></div>
@@ -817,8 +817,8 @@ function drawFst(){const el=$('fst');if(!el)return;if(!R2||!R2.res||!R2.res[0].s
  const rows=G.ST.map((t,i)=>[esc(t.name),t.K+(t.np?' ('+t.np+' con polín)':''),g(dBv(top[i][si]),1),has(bot[i])?g(dBv(bot[i][si]),1):'—',has(bot[i])?g(dB(top[i][si],bot[i][si]),1):'—']);
  if(pol)rows.push(Object.assign(['Total: parte alta etapa 1 → polín','',g(dBv(top[0][si]),1),g(dBv(pol[si]),1),g(dB(top[0][si],pol[si]),1)],{bold:true}));
  el.innerHTML='<h3 class="gh">Niveles en los sólidos y en el polín</h3><p class="mu">Media energética de la velocidad en los puntos de los tacos que tocan cada sólido, dirección '+dn+(di!==undefined?' de los ejes locales de los tacos':'')+', '+(hv==='tot'?'todos los armónicos':'armónico '+hv.slice(1))+' · valor RMS.</p>'+
-  chartSVG({xs:R2.rpm,ser:sj,lg:false,tight:true,leg:lj,lpos:'tl',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
-  '<h3 class="gh">Atenuación del sistema elástico, por etapas</h3>'+(A.length?chartSVG({xs:R2.rpm,ser:A,lg:false,tight:true,leg:AL,lpos:'tl',ylab:'Atenuación (dB, velocidad)',xlab:'Velocidad de giro (rpm)'}):'<p class="mu">Ninguna etapa tiene movimiento en la parte baja.</p>')+
+  chartSVG({xs:R2.rpm,ser:sj,lg:false,tight:true,leg:lj,lpos:'tl',ylab:'Velocidad, dir. '+dn+' (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
+  '<h3 class="gh">Atenuación del sistema elástico, por etapas</h3>'+(A.length?chartSVG({xs:R2.rpm,ser:A,lg:false,tight:true,leg:AL,lpos:'tl',ylab:'Atenuación, dir. '+dn+' (dB)',xlab:'Velocidad de giro (rpm)'}):'<p class="mu">Ninguna etapa tiene movimiento en la parte baja.</p>')+
   '<h3 class="gh">Tabla a '+g(R2.rpm[si],0)+' rpm</h3>'+tab(['Etapa','Tacos','Parte alta (dB re 5e-8)','Parte baja (dB re 5e-8)','Atenuación (dB)'],rows)+
   '<p class="mu">La parte baja de un taco con polín es la velocidad del polín (solo en z); si apoya en el suelo sin polín no se mueve y sale «—». Los armónicos se suman en energía.</p>'}
 function drawFnd(){const el=$('fres');if(!el)return;if(!R2){el.innerHTML='';return}
@@ -836,7 +836,7 @@ function drawFnd(){const el=$('fres');if(!el)return;if(!R2){el.innerHTML='';retu
    Object.assign(['Suma energética','','','',g(Math.sqrt(S0)*1e3,4),g(LS(S0),1)],{bold:true}),['Media por taco','','','','',g(LS(S0/K),1)]]);
  const th=tab(['Armónico','f (Hz)','Nivel de la suma energética (dB)'],R2.res.map(r=>{const v=Math.sqrt(R2.fm.reduce((t,_,k)=>{const x=r.fnd[k].v[si]/Math.SQRT2;return t+x*x},0));return[r.o,g(r.o*rpmT/60,1),g(dBv(v),1)]}));
  el.innerHTML='<p class="mu">'+(hv==='tot'?'Total de todos los armónicos (raíz de la suma de cuadrados)':'Armónico '+hv.slice(1))+' · valor RMS · acoplamiento: '+(R2.cpl?'polín en serie con cada taco':'suelo rígido y movilidad en postproceso')+'.</p>'+
-  chartSVG({xs:R2.rpm,ser,lg:false,tight:true,leg,lpos:'tl',ylab:'Nivel de velocidad en el polín (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
+  chartSVG({xs:R2.rpm,ser,lg:false,tight:true,leg,lpos:'tl',ylab:'Velocidad del polín, dir. z (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
   '<h3 class="gh">Tabla a '+g(rpmT,0)+' rpm</h3>'+tt+'<h3 class="gh">Por armónico a '+g(rpmT,0)+' rpm</h3>'+th+
   '<p class="mu">La suma energética suma las velocidades cuadráticas de todos los tacos (fuentes incoherentes); la media por taco es esa suma dividida por el número de tacos con polín.</p>'}
 document.addEventListener('input',e=>{if(e.target.id==='fhs'||e.target.id==='fmt'||e.target.id==='frp'||e.target.id==='rdr'){drawFnd();drawFst()}if(e.target.id==='ffx'||e.target.id==='mlx')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}});
@@ -908,7 +908,7 @@ function drawSweep(){const el=$('swres');if(!el||!SW)return;
   if(SW.fm.length){const pm=$('spm').value,names=[...new Set(SW.fm.map(a=>a.fn))];
    if(pm==='all')SW.fm.forEach((a,k)=>{const c=COL[(k+3)%8];sj.push({c,d:'7 4',w:2.4,v:SW.fo[k].v.map(v=>dBv(v/Math.SQRT2))});lj.push({n:mname(a.q)+' (polín)',c,d:'7 4'})});
    else names.forEach((fn,i)=>{const c=COL[(i+4)%8],ks=SW.fm.map((a,k)=>a.fn===fn?k:-1).filter(k=>k>=0);sj.push({c,d:'7 4',w:2.4,v:SW.f.map((_,jj)=>10*Math.log10(Math.max(ks.reduce((t,k)=>t+(SW.fo[k].v[jj]/Math.SQRT2)**2,0)/ks.length,1e-60)/REFV**2))});lj.push({n:fn+' (polín, '+ks.length+' tacos)',c,d:'7 4'})})}
-  h+='<h3 class="gh">Sólidos (línea continua) y polines (discontinua) en el mismo gráfico</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:sj,lg:false,tight:true,leg:lj,lpos:'tr',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+'<p class="mu">Cada sólido se representa por la media energética de la velocidad en los puntos donde apoyan sobre él todos los tacos que lo tocan (el motor, sus tacos de arriba; un sólido intermedio, los tacos de arriba y de abajo), en la dirección '+dnm+(dix!==undefined?' de los ejes locales de los tacos':'')+'. El polín es la media energética de la velocidad bajo todos los tacos que apoyan en él (solo z). Valor RMS (pico/√2) en la misma referencia. Se cambia la dirección en «Dirección de la atenuación».</p>'}
+  h+='<h3 class="gh">Sólidos (línea continua) y polines (discontinua) en el mismo gráfico</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:sj,lg:false,tight:true,leg:lj,lpos:'tr',ylab:'Velocidad, dir. '+dnm+' (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+'<p class="mu">Cada sólido se representa por la media energética de la velocidad en los puntos donde apoyan sobre él todos los tacos que lo tocan (el motor, sus tacos de arriba; un sólido intermedio, los tacos de arriba y de abajo), en la dirección '+dnm+(dix!==undefined?' de los ejes locales de los tacos':'')+'. El polín es la media energética de la velocidad bajo todos los tacos que apoyan en él (solo z). Valor RMS (pico/√2) en la misma referencia. Se cambia la dirección en «Dirección de la atenuación».</p>'}
  {/* atenuación por etapas del sistema elástico */
   const dr=$('sdr').value,di={x:0,y:1,z:2}[dr],f=SW.f,nf=f.length,
    lv=(arr)=>di!==undefined?arr[di]:f.map((_,j)=>Math.sqrt(arr[0][j]**2+arr[1][j]**2+arr[2][j]**2)),
@@ -918,7 +918,7 @@ function drawSweep(){const el=$('swres');if(!el||!SW)return;
   SW.st.forEach((t,i)=>{if(!has(bots[i]))return;const c=COL[i%8];A.push({c,v:tops[i].map((v,j)=>dB(v,bots[i][j]))});AL.push({n:'Etapa '+(i+1)+': '+t.name,c})});
   let tot=null;if(pol&&SW.st.length){tot=tops[0].map((v,j)=>dB(v,pol[j]));A.push({c:'var(--fg)',w:2.8,v:tot});AL.push({n:'Total: parte alta de la etapa 1 → polín',c:'var(--fg)'})}
   const dn={x:'x',y:'y',z:'z',xyz:'x+y+z'}[dr];
-  h+='<h3 class="gh">Atenuación del sistema elástico, por etapas</h3>'+(A.length?chartSVG({lx:SW.lx,xs:f,ser:A,lg:false,tight:true,leg:AL,lpos:'tr',ylab:'Atenuación (dB, velocidad)',xlab:'Frecuencia (Hz)'}):'<p class="mu">Ninguna etapa tiene movimiento en la parte baja (todas apoyan en el suelo sin polín).</p>')+
+  h+='<h3 class="gh">Atenuación del sistema elástico, por etapas</h3>'+(A.length?chartSVG({lx:SW.lx,xs:f,ser:A,lg:false,tight:true,leg:AL,lpos:'tr',ylab:'Atenuación, dir. '+dn+' (dB)',xlab:'Frecuencia (Hz)'}):'<p class="mu">Ninguna etapa tiene movimiento en la parte baja (todas apoyan en el suelo sin polín).</p>')+
    '<p class="mu">Cada etapa es un grupo de tacos entre los mismos dos sólidos (sin contar acoplamientos). Para cada una se toma la velocidad RMS en su parte alta (el punto del taco en el sólido de arriba) y en su parte baja (el punto del taco en el sólido de abajo), como media energética de todos los tacos de la etapa, en la dirección '+dn+(di!==undefined?' de los ejes locales de los tacos':'')+'. Atenuación = nivel arriba − nivel abajo (positivo = el taco atenúa). La parte baja de un taco con polín es la velocidad del polín (solo en z); sin polín y apoyado en el suelo no se mueve y no se dibuja. El total compara la parte alta de la primera etapa (en la dirección elegida) con el polín (en z).</p>';
   const rows=[],hd=['Banda (Hz)',...SW.st.map((t,i)=>'Etapa '+(i+1)+' (dB)')];if(tot)hd.push('Parte alta etapa 1 (dB re 5e-8)','Polín (dB re 5e-8)','Total (dB)');
   const dfw=f.map((_,j)=>j===0?f[1]-f[0]:j===nf-1?f[j]-f[j-1]:(f[j+1]-f[j-1])/2);
@@ -927,14 +927,14 @@ function drawSweep(){const el=$('swres');if(!el||!SW)return;
    if(tot){const ep=E(pol);r.push(g(10*Math.log10(Et[0]/REFV**2),1),g(10*Math.log10(ep/REFV**2),1),g(10*Math.log10(Et[0]/ep),1))}rows.push(r)}
   if(rows.length)h+='<h3 class="gh">Atenuación por bandas de octava ('+dn+')</h3>'+tab(hd,rows)+'<p class="mu">Se integra la energía de cada banda con el barrido. Solo salen las bandas con datos suficientes. «—» indica que la parte baja no se mueve.</p>'}
  h+='<details class="nsd"><summary>Gráficas por separado y máximos de cada taco</summary><p class="mu">Carga de amplitud constante a todas las frecuencias · '+(kr<1?'valor RMS':'amplitud (pico)')+' · acoplamiento: '+(SW.cpl?'polín en serie con cada taco':'suelo rígido')+'.</p><h3 class="gh">Vibración de los sólidos (en su centro de gravedad)</h3>'+
-  chartSVG({lx:SW.lx,xs:SW.f,ser,lg,leg,lpos:'tr',ylab:nm+' ('+un+')',xlab:'Frecuencia (Hz)'});
+  chartSVG({lx:SW.lx,xs:SW.f,ser,lg,leg,lpos:'tr',ylab:nm+', '+(ax===6?'módulo':ax<3?'eje global '+'xyz'[ax]:'giro '+'xyz'[ax-3])+' ('+un+')',xlab:'Frecuencia (Hz)'});
  if(SW.fm.length){const L=v=>10*Math.log10(Math.max(v,1e-60)/REFV**2),pm=$('spm').value,sq=a=>a.map(v=>(v/Math.SQRT2)**2);
   const ps=[],pl=[];
   if(pm==='all'){SW.fm.forEach((a,k)=>{const c=COL[k%8];ps.push({c,v:SW.fo[k].v.map(v=>dBv(v/Math.SQRT2))});pl.push({n:mname(a.q),c})})}
   else{const names=[...new Set(SW.fm.map(a=>a.fn))];names.forEach((fn,i)=>{const c=COL[i%8],ks=SW.fm.map((a,k)=>a.fn===fn?k:-1).filter(k=>k>=0);ps.push({c,v:SW.f.map((_,j)=>L(ks.reduce((t,k)=>t+(SW.fo[k].v[j]/Math.SQRT2)**2,0)))});pl.push({n:fn+' (suma de sus tacos)',c})});
    ps.push({c:'var(--fg)',v:SW.f.map((_,j)=>L(SW.fm.reduce((t,_a,k)=>t+(SW.fo[k].v[j]/Math.SQRT2)**2,0)))});pl.push({n:'Suma total',c:'var(--fg)'})}
   const rows=SW.fm.map((a,k)=>{let jb=0,mx=-Infinity;SW.fo[k].v.forEach((v,j)=>{if(v>mx){mx=v;jb=j}});return[esc(mname(a.q)),esc(a.fn),g(SW.f[jb],1),g(dBv(mx/Math.SQRT2),1)]});
-  h+='<h3 class="gh">Vibración en los polines (nivel de velocidad en el punto de cada taco)</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:ps,lg:false,tight:true,leg:pl,lpos:'tr',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+
+  h+='<h3 class="gh">Vibración en los polines (nivel de velocidad en el punto de cada taco)</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:ps,lg:false,tight:true,leg:pl,lpos:'tr',ylab:'Velocidad del polín, dir. z (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+
    '<h3 class="gh">Máximo de cada taco en el barrido</h3>'+tab(['Taco','Polín','Frecuencia del máximo (Hz)','Nivel máximo (dB re 5e-8 m/s)'],rows)}
  else h+='<p class="mu">Ningún taco con rigidez vertical activa tiene un polín asignado: no hay velocidad de polín que mostrar.</p>';
  h+='</details>';if(!SW.fm.length)h='<div class="fc"><p>Ningún taco está apoyado en un polín: marca los tacos en la tarjeta de cada polín (arriba) para ver su vibración.</p></div>'+h;
@@ -1097,7 +1097,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.0',APP_DATE='15-11-2026';
+const APP_VER='29.1',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
