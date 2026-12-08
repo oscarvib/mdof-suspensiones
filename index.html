@@ -830,16 +830,19 @@ function runSweep(){const el=$('swres');if(!el)return;
   for(let it=0;it<stg.length;it++)stg.forEach(t=>stg.forEach(u=>{if(u!==t&&u.ib>=0&&u.ib===t.ia&&t.dp<u.dp+1)t.dp=u.dp+1}));
   stg.sort((a,b)=>a.dp-b.dp);const nmS=k=>k<0?'suelo':bl(m.B[k]);
   const ST=stg.map(t=>({name:nmS(t.ia)+' → '+nmS(t.ib),K:t.ms.length,np:t.ms.filter(o=>o.k!==undefined).length,top:[[],[],[]],bot:[[],[],[]]}));
+  const SOn=m.B.map((_,k)=>stg.reduce((t,u)=>t+(u.ia===k?u.ms.length:0)+(u.ib===k?u.ms.length:0),0)),SO=m.B.map(()=>({v:[[],[],[]]}));
   const f=[],sol=m.B.map(b=>({name:bl(b),c:[[],[],[],[],[],[]]})),pp=pts.map(p=>({name:p.name,c:[[],[],[]]})),fo=FM.map(()=>({v:[],F:[],d:[]}));
   const lxs=$('slx').checked;for(let s=0;s<np;s++){const fq=lxs?f0*(f1/f0)**(s/(np-1)):f0+(f1-f0)*s/(np-1),w=2*Math.PI*fq,r=freqSolve(m,w,Fre,Fim,FM,cpl),x=r.x;f.push(fq);
    m.B.forEach((b,k)=>{for(let c=0;c<6;c++)sol[k].c[c].push(x?Math.hypot(x[6*k+c],x[n+6*k+c]):NaN)});
    pts.forEach((p,pi)=>{const ur=x?cr([3,4,5].map(i=>x[6*p.k+i]),p.r):null,ui=x?cr([3,4,5].map(i=>x[n+6*p.k+i]),p.r):null;for(let i=0;i<3;i++)pp[pi].c[i].push(x?Math.hypot(x[6*p.k+i]+ur[i],x[n+6*p.k+i]+ui[i]):NaN)});
    r.fo.forEach((q,k)=>{fo[k].v.push(q.v);fo[k].d.push(q.d)});
+   const SOe=m.B.map(()=>[0,0,0]);
    stg.forEach((t,si)=>{const e=[[0,0,0],[0,0,0]],hf=w*w/2;
-    t.ms.forEach(o=>{for(let d=0;d<3;d++){[o.A,o.B].forEach((Q,e2)=>{let a1=0,a2=0;if(x)for(const[i,v]of Q[d]){a1+=v*x[i];a2+=v*x[n+i]}e[e2][d]+=x?(a1*a1+a2*a2)*hf:NaN});
+    t.ms.forEach(o=>{for(let d=0;d<3;d++){[o.A,o.B].forEach((Q,e2)=>{let a1=0,a2=0;if(x)for(const[i,v]of Q[d]){a1+=v*x[i];a2+=v*x[n+i]}const en=x?(a1*a1+a2*a2)*hf:NaN;e[e2][d]+=en;const kq=e2?t.ib:t.ia;if(kq>=0)SOe[kq][d]+=en});
       if(d===2&&o.k!==undefined){const vf=r.fo[o.k].v;let a1=0,a2=0;if(x)for(const[i,v]of o.B[2]){a1+=v*x[i];a2+=v*x[n+i]}e[1][2]+=(x?vf*vf/2-(a1*a1+a2*a2)*hf:NaN)}}});
-    for(let d=0;d<3;d++){ST[si].top[d].push(Math.sqrt(e[0][d]/t.ms.length));ST[si].bot[d].push(Math.sqrt(e[1][d]/t.ms.length))}})}
-  SW={f,sol,pp,fm:FM.map(a=>({q:a.q,fn:a.F.name})),fo,st:ST,cpl,lx:lxs};drawSweep()}
+    for(let d=0;d<3;d++){ST[si].top[d].push(Math.sqrt(e[0][d]/t.ms.length));ST[si].bot[d].push(Math.sqrt(e[1][d]/t.ms.length))}});
+   SO.forEach((o,k)=>{for(let d=0;d<3;d++)o.v[d].push(SOn[k]?Math.sqrt(SOe[k][d]/SOn[k]):NaN)})}
+  SW={f,sol,pp,fm:FM.map(a=>({q:a.q,fn:a.F.name})),fo,st:ST,so:SO,son:SOn,cpl,lx:lxs};drawSweep()}
  catch(e){SW=null;el.innerHTML='<p class="err">'+e.message+'</p>'}}
 function drawSweep(){const el=$('swres');if(!el||!SW)return;
  const q=$('sq').value,ax=+$('sax').value,lg=$('slg').checked,kr=$('vsel').value==='r'?Math.SQRT1_2:1,tr=ax<3||ax===6,cmp=(c3)=>ax===6?c3[0].map((_,j)=>Math.hypot(c3[0][j],c3[1][j],c3[2][j])):c3[ax],
@@ -849,12 +852,12 @@ function drawSweep(){const el=$('swres');if(!el||!SW)return;
  SW.sol.forEach(s=>{const c=COL[ci++%8];ser.push({c,v:conv(cmp(s.c))});leg.push({n:s.name,c})});
  if(tr)SW.pp.forEach(p=>{const c=COL[ci++%8];ser.push({c,v:conv(cmp(p.c))});leg.push({n:p.name+' (punto)',c})});
  let h='';
- {const L=v=>dBv(v/Math.SQRT2),sj=[],lj=[];
-  SW.sol.forEach((s,i)=>{const c=COL[i%8];sj.push({c,v:(ax>=3&&ax<6?s.c.slice(0,3)[2]:cmp(s.c)).map((a,j)=>L(a*2*Math.PI*SW.f[j]))});lj.push({n:s.name,c})});
+ {const sj=[],lj=[],dd=$('sdr').value,dix={x:0,y:1,z:2}[dd],lv2=a=>dix!==undefined?a[dix]:a[0].map((_,j)=>Math.sqrt(a[0][j]**2+a[1][j]**2+a[2][j]**2)),dnm={x:'x',y:'y',z:'z',xyz:'x+y+z'}[dd];
+  SW.sol.forEach((s,i)=>{if(!SW.son[i])return;const c=COL[i%8];sj.push({c,v:lv2(SW.so[i].v).map(v=>dBv(v))});lj.push({n:s.name+' ('+SW.son[i]+' tacos)',c})});
   if(SW.fm.length){const pm=$('spm').value,names=[...new Set(SW.fm.map(a=>a.fn))];
-   if(pm==='all')SW.fm.forEach((a,k)=>{const c=COL[(k+3)%8];{sj.push({c,d:'7 4',w:2.4,v:SW.fo[k].v.map(v=>dBv(v/Math.SQRT2))});lj.push({n:mname(a.q)+' (polín)',c,d:'7 4'});sj.push({c,d:'1.5 3',w:1.6,v:SW.fo[k].d.map((d,jj)=>dBv(d*2*Math.PI*SW.f[jj]/Math.SQRT2))});lj.push({n:mname(a.q)+' (apoyo en el motor)',c,d:'1.5 3'})}});
-   else names.forEach((fn,i)=>{const c=COL[(i+4)%8],ks=SW.fm.map((a,k)=>a.fn===fn?k:-1).filter(k=>k>=0);sj.push({c,d:'7 4',w:2.4,v:SW.f.map((_,jj)=>10*Math.log10(Math.max(ks.reduce((t,k)=>t+(SW.fo[k].v[jj]/Math.SQRT2)**2,0),1e-60)/REFV**2))});lj.push({n:fn+' (polín)',c,d:'7 4'});sj.push({c,d:'1.5 3',w:1.8,v:SW.f.map((f,jj)=>10*Math.log10(Math.max(ks.reduce((t,k)=>t+(SW.fo[k].d[jj]*2*Math.PI*f/Math.SQRT2)**2,0),1e-60)/REFV**2))});lj.push({n:fn+' (apoyos de los tacos en el motor)',c,d:'1.5 3'})})}
-  h+='<h3 class="gh">Sólidos (línea continua) y polines (discontinua) en el mismo gráfico</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:sj,lg:false,tight:true,leg:lj,lpos:'tr',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+'<p class="mu">Sólidos: velocidad del centro de gravedad en el eje elegido ('+(ax===6?'módulo de x, y, z':ax<3?'eje '+'xyz'[ax]:'eje z, porque los giros no tienen velocidad lineal')+'). Polines (discontinua): velocidad en el punto del taco. Apoyos (punteada): velocidad del motor en los puntos donde apoyan los tacos, que incluye el giro; es la que hay que comparar con el polín cuando la carga es un par. Todos son valor RMS (pico/√2) en la misma referencia.</p>'}
+   if(pm==='all')SW.fm.forEach((a,k)=>{const c=COL[(k+3)%8];sj.push({c,d:'7 4',w:2.4,v:SW.fo[k].v.map(v=>dBv(v/Math.SQRT2))});lj.push({n:mname(a.q)+' (polín)',c,d:'7 4'})});
+   else names.forEach((fn,i)=>{const c=COL[(i+4)%8],ks=SW.fm.map((a,k)=>a.fn===fn?k:-1).filter(k=>k>=0);sj.push({c,d:'7 4',w:2.4,v:SW.f.map((_,jj)=>10*Math.log10(Math.max(ks.reduce((t,k)=>t+(SW.fo[k].v[jj]/Math.SQRT2)**2,0)/ks.length,1e-60)/REFV**2))});lj.push({n:fn+' (polín, '+ks.length+' tacos)',c,d:'7 4'})})}
+  h+='<h3 class="gh">Sólidos (línea continua) y polines (discontinua) en el mismo gráfico</h3>'+chartSVG({lx:SW.lx,xs:SW.f,ser:sj,lg:false,tight:true,leg:lj,lpos:'tr',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Frecuencia (Hz)'})+'<p class="mu">Cada sólido se representa por la media energética de la velocidad en los puntos donde apoyan sobre él todos los tacos que lo tocan (el motor, sus tacos de arriba; un sólido intermedio, los tacos de arriba y de abajo), en la dirección '+dnm+(dix!==undefined?' de los ejes locales de los tacos':'')+'. El polín es la media energética de la velocidad bajo todos los tacos que apoyan en él (solo z). Valor RMS (pico/√2) en la misma referencia. Se cambia la dirección en «Dirección de la atenuación».</p>'}
  {/* atenuación por etapas del sistema elástico */
   const dr=$('sdr').value,di={x:0,y:1,z:2}[dr],f=SW.f,nf=f.length,
    lv=(arr)=>di!==undefined?arr[di]:f.map((_,j)=>Math.sqrt(arr[0][j]**2+arr[1][j]**2+arr[2][j]**2)),
@@ -1043,7 +1046,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='28.0',APP_DATE='15-11-2026';
+const APP_VER='28.1',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
