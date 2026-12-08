@@ -360,6 +360,8 @@ details.md>summary{font-size:15px}
 <div id="swres"></div>
 </div>
 <div id="nv1" hidden>
+<div class="cvbar nocalc"><label>Dirección <select id="rdr"><option value="z">z (eje axial del taco)</option><option value="x">x (eje radial)</option><option value="y">y (eje radial)</option><option value="xyz">x + y + z (energía)</option></select></label></div>
+<div id="fst"></div>
 <div class="cvbar nocalc"><label>Armónico <select id="fhs"></select></label><label>Gráfica <select id="fmt"><option value="sum">suma de los tacos y media</option><option value="all">cada taco</option></select></label><label>rpm de la tabla <input id="frp" placeholder="punto central" size="8"></label></div>
 <div id="fres"></div>
 </div>
@@ -631,25 +633,25 @@ function runForced(){try{normExc();
   return{k,r:[0,1,2].map(i=>p[2+i]-m.B[k].c[i])}});
  const rpm=[],AX=['x','y','z'];for(let s=0;s<np;s++)rpm.push(r0+(r1-r0)*s/(np-1));
  try{drawFmob()}catch(e){}
- const cpl=$('fcp').value==='s',FM=foundMounts(m);FM.forEach(a=>a.F.ens(2.5*2*Math.PI*Math.max(...orders)*r1/60));
+ const cpl=$('fcp').value==='s',FM=foundMounts(m);FM.forEach(a=>a.F.ens(2.5*2*Math.PI*Math.max(...orders)*r1/60));const G=stagesOf(m,FM);
  const solveSet=(o,rr)=>{const Fre=Array(n).fill(0),Fim=Array(n).fill(0);
   rr.forEach(r=>{for(let i=0;i<n;i++){Fre[i]+=r.Fv[i]*Math.cos(r.ph);Fim[i]+=r.Fv[i]*Math.sin(r.ph)}});
-  const W=[],out=pts.map(()=>({x:[],y:[],z:[]})),fnd=FM.map(a=>({q:a.q,v:[],F:[]}));
-  rpm.forEach(rp=>{const w=2*Math.PI*o*rp/60,rs=freqSolve(m,w,Fre,Fim,FM,cpl),x=rs.x;W.push(w);rs.fo.forEach((q,k)=>{fnd[k].v.push(q.v);fnd[k].F.push(q.F)});
+  const W=[],stp=[],out=pts.map(()=>({x:[],y:[],z:[]})),fnd=FM.map(a=>({q:a.q,v:[],F:[]}));
+  rpm.forEach(rp=>{const w=2*Math.PI*o*rp/60,rs=freqSolve(m,w,Fre,Fim,FM,cpl),x=rs.x;W.push(w);rs.fo.forEach((q,k)=>{fnd[k].v.push(q.v);fnd[k].F.push(q.F)});stp.push(stageAt(G,m,x,w,rs.fo));
    pts.forEach((p,pi)=>{if(!x){AX.forEach(a=>out[pi][a].push(NaN));return}
     const ur=cr([3,4,5].map(i=>x[6*p.k+i]),p.r),ui=cr([3,4,5].map(i=>x[n+6*p.k+i]),p.r);
     AX.forEach((a,i)=>out[pi][a].push(Math.hypot(x[6*p.k+i]+ur[i],x[n+6*p.k+i]+ui[i])))})});
-  return{o,W,out,fnd}};
+  return{o,W,out,fnd,stp}};
  const res=orders.map(o=>solveSet(o,rows.filter(r=>r.o===o))),rowRes=rows.map(r=>{const rr=rows.filter(q=>q.o===r.o);return rr.length===1?res[orders.indexOf(r.o)]:solveSet(r.o,[r])});
  let mc=0,cg=[0,0,0];m.B.forEach(b=>{mc+=b.m;for(let i=0;i<3;i++)cg[i]+=b.m*b.c[i]});cg=cg.map(v=>v/(mc||1));
  let md=null;try{md=modal(m)}catch(e){}
- R2={rpm,orders,names:S.dpts.map(p=>p[0]),res,rowRes,fm:FM.map(a=>({q:a.q,fn:a.F.name,kd:a.kd})),cpl,ex:{rows,modes:md,M:m.M,Cm:m.Cm,n,cg,r0,r1}};
+ R2={rpm,orders,G:{ST:G.ST,sol:m.B.map(bl),son:G.SOn},names:S.dpts.map(p=>p[0]),res,rowRes,fm:FM.map(a=>({q:a.q,fn:a.F.name,kd:a.kd})),cpl,ex:{rows,modes:md,M:m.M,Cm:m.Cm,n,cg,r0,r1}};
  const hs=$('hsel'),hv=hs.value,fx0=v=>+(+v).toPrecision(4);
  hs.innerHTML=(rows.length>1?'<option value="tot">Total (todos los armónicos y fuerzas)</option>':'')+(rows.length>1?orders.map(o=>'<option value="h'+o+'">Armónico '+o+(rows.filter(r=>r.o===o).length>1?' (suma de sus fuerzas)':'')+'</option>').join(''):'')+rows.map((r,i)=>'<option value="r'+i+'">Fuerza '+(i+1)+' · comp '+r.comp+' · armónico '+r.o+' · F = ('+r.f3.map(fx0).join(', ')+') N</option>').join('');
  const sig=orders.join(',')+'|'+rows.length;hs.value=(hs.dataset.sg===sig&&[...hs.options].some(o=>o.value===hv))?hv:hs.options[0].value;hs.dataset.sg=sig;
  const eh=$('exh'),ev0=eh.value,fx=v=>+(+v).toPrecision(4);eh.innerHTML=rows.map((r,i)=>'<option value="r'+i+'">Fuerza '+(i+1)+' · comp '+r.comp+' · armónico '+r.o+' · F = ('+r.f3.map(fx).join(', ')+') N, M = ('+r.m0.map(fx).join(', ')+') N·m</option>').join('')+orders.filter(o=>rows.filter(r=>r.o===o).length>1).map(o=>'<option value="h'+o+'">Suma vectorial de las fuerzas del armónico '+o+'</option>').join('');eh.value=[...eh.options].some(o=>o.value===ev0)?ev0:(eh.options[0]?eh.options[0].value:'');
  const fh=$('fhs'),fo=fh.value;fh.innerHTML=(orders.length>1?'<option value="tot">Total (todos los armónicos)</option>':'')+orders.map(o=>'<option value="h'+o+'">Armónico '+o+'</option>').join('');fh.value=[...fh.options].some(o=>o.value===fo)?fo:fh.options[0].value;
- drawChart();drawEx();drawFnd()}
+ drawChart();drawEx();drawFnd();drawFst()}
  catch(e){R2=null;$('charts').innerHTML='<p class="err">'+e.message+'</p>';$('excm').innerHTML='';$('fres').innerHTML='<p class="err">'+e.message+'</p>'}}
 function drawEx(){const el=$('excm');if(!R2||!R2.ex){el.innerHTML='';return}
  const E=R2.ex,n=E.n,xv=$('exh').value||'',ri=xv[0]==='r'?+xv.slice(1):-1,rs=ri>=0?E.rows.filter((r,i)=>i===ri):E.rows.filter(r=>r.o===(+xv.slice(1)||R2.orders[0])),ho=rs.length?rs[0].o:R2.orders[0],tt0=ri>=0?'fuerza '+(ri+1)+' (armónico '+ho+')':'suma de las fuerzas del armónico '+ho,zr=ev($('exz').value),zf=zr>0?zr/100:null,sg=v=>v===0?'0':(+v).toPrecision(3);
@@ -674,7 +676,7 @@ function drawEx(){const el=$('excm');if(!R2||!R2.ex){el.innerHTML='';return}
  el.innerHTML=h}
 /* la respuesta forzada se mantiene al día mientras su pestaña está visible */
 let FRT=null;
-function syncForced(){clearTimeout(FRT);if($('tp4').hidden&&$('tp10').hidden){R2=null;['charts','excm','fres','fmob','swres'].forEach(i=>{$(i).innerHTML=''});return}updFoundSums();FRT=setTimeout(()=>{const v4=!$('tp4').hidden,v10=!$('tp10').hidden;if(v4||(v10&&NSV==='rpm'))runForced();if(v10){if(NSV==='sw')runSweep();else if(NSV==='mob')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}}},200)}
+function syncForced(){clearTimeout(FRT);if($('tp4').hidden&&$('tp10').hidden){R2=null;['charts','excm','fres','fst','fmob','swres'].forEach(i=>{$(i).innerHTML=''});return}updFoundSums();FRT=setTimeout(()=>{const v4=!$('tp4').hidden,v10=!$('tp10').hidden;if(v4||(v10&&NSV==='rpm'))runForced();if(v10){if(NSV==='sw')runSweep();else if(NSV==='mob')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}}},200)}
 const calc0=calc;calc=function(){const r=calc0.apply(this,arguments);syncForced();return r};
 const nstep=v=>{const e=10**Math.floor(Math.log10(v)),f=v/e;return e*(f<1.5?1:f<3.5?2:f<7.5?5:10)};
 function legSVG(it,pos,L,T,pw,ph){if(!it||!it.length)return '';const fs=15,rh=22,w=Math.max(...it.map(a=>a.n.length))*8.2+44,h=it.length*rh+10,
@@ -782,6 +784,25 @@ function drawFmob(){const el=$('fmob');if(!el)return;normFound();
   if(F.model==='chapa'){hl.push({v:20*Math.log10(F.Yinf),c});rows.push([esc(r[0]),'chapa '+g(F.a,3)+'×'+g(F.b,3)+' m, '+g(F.h*1e3,1)+' mm',g(F.f1,1),g(F.nd,4),isFinite(F.fM)?g(F.fM,0):'—',g(20*Math.log10(F.Yinf),1),used[r[0]]||0])}
   else rows.push([esc(r[0]),'rigidez '+(F.k/1e6).toPrecision(3)+' MN/m + masa '+F.m+' kg','f₀ = '+g(F.f0,1),'—','—','—',used[r[0]]||0])});
  el.innerHTML=ser.length?chartSVG({lx:mlx,xs,ser,lg:false,tight:true,hl,leg,lpos:'bl',ylab:'|Y| (dB re 1 m/s/N)',xlab:'Frecuencia (Hz)'}):''}
+function drawFst(){const el=$('fst');if(!el)return;if(!R2||!R2.res||!R2.res[0].stp){el.innerHTML='';return}
+ const hv=$('fhs').value||'tot',sel=hv==='tot'?R2.res:[R2.res.find(r=>'h'+r.o===hv)||R2.res[0]],ns=R2.rpm.length,dr=$('rdr').value,di={x:0,y:1,z:2}[dr],dn={x:'x',y:'y',z:'z',xyz:'x+y+z'}[dr],G=R2.G,
+  en=(pick,s)=>di!==undefined?sel.reduce((t,r)=>t+pick(r.stp[s])[di]**2,0):sel.reduce((t,r)=>t+pick(r.stp[s]).reduce((u,v)=>u+v*v,0),0),
+  top=G.ST.map((_,i)=>R2.rpm.map((_r,s)=>Math.sqrt(en(p=>p.top[i],s)))),bot=G.ST.map((_,i)=>R2.rpm.map((_r,s)=>Math.sqrt(en(p=>p.bot[i],s)))),
+  so=G.sol.map((_,k)=>R2.rpm.map((_r,s)=>Math.sqrt(en(p=>p.so[k],s)))),K=R2.fm?R2.fm.length:0,
+  pol=K?R2.rpm.map((_r,s)=>Math.sqrt(sel.reduce((t,r)=>t+r.fnd.reduce((u,fk)=>u+(fk.v[s]/Math.SQRT2)**2,0)/K,0))):null,
+  dB=(a,b)=>20*Math.log10(Math.max(a,1e-30)/Math.max(b,1e-30)),has=v=>v.some(u=>u>1e-30);
+ const sj=[],lj=[];G.sol.forEach((nm,k)=>{if(!G.son[k])return;const c=COL[k%8];sj.push({c,v:so[k].map(v=>dBv(v))});lj.push({n:nm+' ('+G.son[k]+' tacos)',c})});
+ if(pol){sj.push({c:'#c92a2a',d:'7 4',w:2.4,v:pol.map(v=>dBv(v))});lj.push({n:'Polín ('+K+' tacos, z)',c:'#c92a2a',d:'7 4'})}
+ const A=[],AL=[];G.ST.forEach((t,i)=>{if(!has(bot[i]))return;const c=COL[i%8];A.push({c,v:top[i].map((v,s)=>dB(v,bot[i][s]))});AL.push({n:'Etapa '+(i+1)+': '+t.name,c})});
+ if(pol&&G.ST.length){A.push({c:'var(--fg)',w:2.8,v:top[0].map((v,s)=>dB(v,pol[s]))});AL.push({n:'Total: parte alta de la etapa 1 → polín',c:'var(--fg)'})}
+ const rq=ev($('frp').value);let si=Math.floor((ns-1)/2);if(rq>0)si=R2.rpm.reduce((b,v,i)=>Math.abs(v-rq)<Math.abs(R2.rpm[b]-rq)?i:b,0);
+ const rows=G.ST.map((t,i)=>[esc(t.name),t.K+(t.np?' ('+t.np+' con polín)':''),g(dBv(top[i][si]),1),has(bot[i])?g(dBv(bot[i][si]),1):'—',has(bot[i])?g(dB(top[i][si],bot[i][si]),1):'—']);
+ if(pol)rows.push(Object.assign(['Total: parte alta etapa 1 → polín','',g(dBv(top[0][si]),1),g(dBv(pol[si]),1),g(dB(top[0][si],pol[si]),1)],{bold:true}));
+ el.innerHTML='<h3 class="gh">Niveles en los sólidos y en el polín</h3><p class="mu">Media energética de la velocidad en los puntos de los tacos que tocan cada sólido, dirección '+dn+(di!==undefined?' de los ejes locales de los tacos':'')+', '+(hv==='tot'?'todos los armónicos':'armónico '+hv.slice(1))+' · valor RMS.</p>'+
+  chartSVG({xs:R2.rpm,ser:sj,lg:false,tight:true,leg:lj,lpos:'tl',ylab:'Nivel de velocidad (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
+  '<h3 class="gh">Atenuación del sistema elástico, por etapas</h3>'+(A.length?chartSVG({xs:R2.rpm,ser:A,lg:false,tight:true,leg:AL,lpos:'tl',ylab:'Atenuación (dB, velocidad)',xlab:'Velocidad de giro (rpm)'}):'<p class="mu">Ninguna etapa tiene movimiento en la parte baja.</p>')+
+  '<h3 class="gh">Tabla a '+g(R2.rpm[si],0)+' rpm</h3>'+tab(['Etapa','Tacos','Parte alta (dB re 5e-8)','Parte baja (dB re 5e-8)','Atenuación (dB)'],rows)+
+  '<p class="mu">La parte baja de un taco con polín es la velocidad del polín (solo en z); si apoya en el suelo sin polín no se mueve y sale «—». Los armónicos se suman en energía.</p>'}
 function drawFnd(){const el=$('fres');if(!el)return;if(!R2){el.innerHTML='';return}
  if(!R2.fm||!R2.fm.length){el.innerHTML='<p class="mu">Ningún taco está apoyado en un polín: marca los tacos en la tarjeta de cada polín (arriba), o elige el polín en la columna «Polín» de la tabla de suspensiones.</p>';return}
  const hv=$('fhs').value||'tot',sel=hv==='tot'?R2.res:[R2.res.find(r=>'h'+r.o===hv)||R2.res[0]],K=R2.fm.length,ns=R2.rpm.length,
@@ -800,7 +821,7 @@ function drawFnd(){const el=$('fres');if(!el)return;if(!R2){el.innerHTML='';retu
   chartSVG({xs:R2.rpm,ser,lg:false,tight:true,leg,lpos:'tl',ylab:'Nivel de velocidad en el polín (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
   '<h3 class="gh">Tabla a '+g(rpmT,0)+' rpm</h3>'+tt+'<h3 class="gh">Por armónico a '+g(rpmT,0)+' rpm</h3>'+th+
   '<p class="mu">La suma energética suma las velocidades cuadráticas de todos los tacos (fuentes incoherentes); la media por taco es esa suma dividida por el número de tacos con polín.</p>'}
-document.addEventListener('input',e=>{if(e.target.id==='fhs'||e.target.id==='fmt'||e.target.id==='frp')drawFnd();if(e.target.id==='ffx'||e.target.id==='mlx')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}});
+document.addEventListener('input',e=>{if(e.target.id==='fhs'||e.target.id==='fmt'||e.target.id==='frp'||e.target.id==='rdr'){drawFnd();drawFst()}if(e.target.id==='ffx'||e.target.id==='mlx')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}});
 
 /* ---------- barrido en frecuencia: carga a todas las frecuencias ---------- */
 function freqSolve(m,w,Fre,Fim,FM,cpl){const n=m.n,A=Z(2*n,2*n);
@@ -813,6 +834,17 @@ function freqSolve(m,w,Fre,Fim,FM,cpl){const n=m.n,A=Z(2*n,2*n);
  const fo=fz.map(q=>{if(!x)return{v:NaN,F:NaN,d:NaN};let dr=0,di=0;for(const[i,ji]of q.a.nz){dr+=ji*x[i];di+=ji*x[n+i]}
   const Fr=q.Kr*dr-q.Ki*di,Fi=q.Kr*di+q.Ki*dr,vr=q.Y[0]*Fr-q.Y[1]*Fi,vi=q.Y[0]*Fi+q.Y[1]*Fr;return{v:Math.hypot(vr,vi),F:Math.hypot(Fr,Fi),d:Math.hypot(dr,di)}});
  return{x,fo}}
+function stagesOf(m,FM){const nzr=T=>T.map(rw=>{const o=[];rw.forEach((v,i)=>{if(v)o.push([i,v])});return o}),stg=[],sk2={},fmk={};FM.forEach((a,k)=>fmk[a.q]=k);
+ m.mt.forEach((o,q)=>{if(o.cp||o.off)return;const kk=o.ia+'|'+o.ib;if(!(kk in sk2)){sk2[kk]=stg.length;stg.push({ia:o.ia,ib:o.ib,ms:[],dp:0})}stg[sk2[kk]].ms.push({A:nzr(o.JA),B:nzr(o.JB),k:fmk[q]})});
+ for(let it=0;it<stg.length;it++)stg.forEach(t=>stg.forEach(u=>{if(u!==t&&u.ib>=0&&u.ib===t.ia&&t.dp<u.dp+1)t.dp=u.dp+1}));
+ stg.sort((a,b)=>a.dp-b.dp);const nmS=k=>k<0?'suelo':bl(m.B[k]);
+ return{stg,ST:stg.map(t=>({name:nmS(t.ia)+' → '+nmS(t.ib),K:t.ms.length,np:t.ms.filter(o=>o.k!==undefined).length})),SOn:m.B.map((_,k)=>stg.reduce((t,u)=>t+(u.ia===k?u.ms.length:0)+(u.ib===k?u.ms.length:0),0))}}
+function stageAt(G,m,x,w,fo){const n=m.n,hf=w*w/2,SOe=m.B.map(()=>[0,0,0]),top=[],bot=[];
+ G.stg.forEach(t=>{const e=[[0,0,0],[0,0,0]];
+  t.ms.forEach(o=>{for(let d=0;d<3;d++){[o.A,o.B].forEach((Q,e2)=>{let a1=0,a2=0;if(x)for(const[i,v]of Q[d]){a1+=v*x[i];a2+=v*x[n+i]}const en=x?(a1*a1+a2*a2)*hf:NaN;e[e2][d]+=en;const kq=e2?t.ib:t.ia;if(kq>=0)SOe[kq][d]+=en});
+   if(d===2&&o.k!==undefined){const vf=fo[o.k].v;let a1=0,a2=0;if(x)for(const[i,v]of o.B[2]){a1+=v*x[i];a2+=v*x[n+i]}e[1][2]+=(x?vf*vf/2-(a1*a1+a2*a2)*hf:NaN)}}});
+  top.push([0,1,2].map(d=>Math.sqrt(e[0][d]/t.ms.length)));bot.push([0,1,2].map(d=>Math.sqrt(e[1][d]/t.ms.length)))});
+ return{top,bot,so:m.B.map((_,k)=>[0,1,2].map(d=>G.SOn[k]?Math.sqrt(SOe[k][d]/G.SOn[k]):NaN))}}
 let SW=null;
 function runSweep(){const el=$('swres');if(!el)return;
  try{normExc();const m=build(),n=m.n,f0=ev($('sf0').value),f1=ev($('sf1').value),np=Math.round(ev($('sfn').value));
@@ -825,23 +857,13 @@ function runSweep(){const el=$('swres');if(!el)return;
    for(let i=0;i<n;i++){Fre[i]+=Fv[i]*Math.cos(ph);Fim[i]+=Fv[i]*Math.sin(ph)}});
   const cpl=$('fcp').value==='s',FM=foundMounts(m);FM.forEach(a=>a.F.ens(2.5*2*Math.PI*f1));
   const pts=S.dpts.map(p=>{const k=m.ids.indexOf(p[1]);if(k<0)throw Error('Punto "'+p[0]+'": el componente '+p[1]+' no es móvil');return{name:p[0],k,r:[0,1,2].map(i=>p[2+i]-m.B[k].c[i])}});
-  const nzr=T=>T.map(rw=>{const o=[];rw.forEach((v,i)=>{if(v)o.push([i,v])});return o}),stg=[],sk2={},fmk={};FM.forEach((a,k)=>fmk[a.q]=k);
-  m.mt.forEach((o,q)=>{if(o.cp||o.off)return;const kk=o.ia+'|'+o.ib;if(!(kk in sk2)){sk2[kk]=stg.length;stg.push({ia:o.ia,ib:o.ib,ms:[],dp:0})}stg[sk2[kk]].ms.push({A:nzr(o.JA),B:nzr(o.JB),k:fmk[q]})});
-  for(let it=0;it<stg.length;it++)stg.forEach(t=>stg.forEach(u=>{if(u!==t&&u.ib>=0&&u.ib===t.ia&&t.dp<u.dp+1)t.dp=u.dp+1}));
-  stg.sort((a,b)=>a.dp-b.dp);const nmS=k=>k<0?'suelo':bl(m.B[k]);
-  const ST=stg.map(t=>({name:nmS(t.ia)+' → '+nmS(t.ib),K:t.ms.length,np:t.ms.filter(o=>o.k!==undefined).length,top:[[],[],[]],bot:[[],[],[]]}));
-  const SOn=m.B.map((_,k)=>stg.reduce((t,u)=>t+(u.ia===k?u.ms.length:0)+(u.ib===k?u.ms.length:0),0)),SO=m.B.map(()=>({v:[[],[],[]]}));
+  const G=stagesOf(m,FM),stg=G.stg,SOn=G.SOn,ST=G.ST.map(t=>({...t,top:[[],[],[]],bot:[[],[],[]]})),SO=m.B.map(()=>({v:[[],[],[]]}));
   const f=[],sol=m.B.map(b=>({name:bl(b),c:[[],[],[],[],[],[]]})),pp=pts.map(p=>({name:p.name,c:[[],[],[]]})),fo=FM.map(()=>({v:[],F:[],d:[]}));
   const lxs=$('slx').checked;for(let s=0;s<np;s++){const fq=lxs?f0*(f1/f0)**(s/(np-1)):f0+(f1-f0)*s/(np-1),w=2*Math.PI*fq,r=freqSolve(m,w,Fre,Fim,FM,cpl),x=r.x;f.push(fq);
    m.B.forEach((b,k)=>{for(let c=0;c<6;c++)sol[k].c[c].push(x?Math.hypot(x[6*k+c],x[n+6*k+c]):NaN)});
    pts.forEach((p,pi)=>{const ur=x?cr([3,4,5].map(i=>x[6*p.k+i]),p.r):null,ui=x?cr([3,4,5].map(i=>x[n+6*p.k+i]),p.r):null;for(let i=0;i<3;i++)pp[pi].c[i].push(x?Math.hypot(x[6*p.k+i]+ur[i],x[n+6*p.k+i]+ui[i]):NaN)});
    r.fo.forEach((q,k)=>{fo[k].v.push(q.v);fo[k].d.push(q.d)});
-   const SOe=m.B.map(()=>[0,0,0]);
-   stg.forEach((t,si)=>{const e=[[0,0,0],[0,0,0]],hf=w*w/2;
-    t.ms.forEach(o=>{for(let d=0;d<3;d++){[o.A,o.B].forEach((Q,e2)=>{let a1=0,a2=0;if(x)for(const[i,v]of Q[d]){a1+=v*x[i];a2+=v*x[n+i]}const en=x?(a1*a1+a2*a2)*hf:NaN;e[e2][d]+=en;const kq=e2?t.ib:t.ia;if(kq>=0)SOe[kq][d]+=en});
-      if(d===2&&o.k!==undefined){const vf=r.fo[o.k].v;let a1=0,a2=0;if(x)for(const[i,v]of o.B[2]){a1+=v*x[i];a2+=v*x[n+i]}e[1][2]+=(x?vf*vf/2-(a1*a1+a2*a2)*hf:NaN)}}});
-    for(let d=0;d<3;d++){ST[si].top[d].push(Math.sqrt(e[0][d]/t.ms.length));ST[si].bot[d].push(Math.sqrt(e[1][d]/t.ms.length))}});
-   SO.forEach((o,k)=>{for(let d=0;d<3;d++)o.v[d].push(SOn[k]?Math.sqrt(SOe[k][d]/SOn[k]):NaN)})}
+   const q2=stageAt(G,m,x,w,r.fo);ST.forEach((t,si)=>{for(let d=0;d<3;d++){t.top[d].push(q2.top[si][d]);t.bot[d].push(q2.bot[si][d])}});SO.forEach((o,k)=>{for(let d=0;d<3;d++)o.v[d].push(q2.so[k][d])})}
   SW={f,sol,pp,fm:FM.map(a=>({q:a.q,fn:a.F.name})),fo,st:ST,so:SO,son:SOn,cpl,lx:lxs};drawSweep()}
  catch(e){SW=null;el.innerHTML='<p class="err">'+e.message+'</p>'}}
 function drawSweep(){const el=$('swres');if(!el||!SW)return;
@@ -979,7 +1001,7 @@ function plotT(t,ser,un,nm0,hl){const nm=nm0||(un==='mm'?'Deformación':'Acelera
 /* ---------- archivo: menú, abrir y guardar (en el equipo) ---------- */
 const MIR=[['cr0','cr0b'],['cr1','cr1b'],['cmg','cmgb'],['r0','r0b'],['r1','r1b']];
 document.addEventListener('input',e=>{const id=e.target.id;for(const [a,b] of MIR){if(id===a)$(b).value=e.target.value;else if(id===b)$(a).value=e.target.value}},true);
-const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5'];
+const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT=[{description:'Cálculo MDOF (*.mdof.json)',accept:{'application/json':['.json']}}];
 let FH=null,CURP='',DLN='',DEF=null,SNAP='';
@@ -1046,7 +1068,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='28.1',APP_DATE='15-11-2026';
+const APP_VER='28.2',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
