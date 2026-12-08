@@ -138,6 +138,7 @@ details.md>summary{font-size:15px}
 .cvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 22px;margin-top:6px}.cvgrid .w{max-height:340px}.cvgrid td input{width:100px}
 .cvch{margin:6px 0 14px;position:relative}.cvcp{position:absolute;right:2px;top:2px;padding:2px 9px;font-size:12px;z-index:2}.cvch svg circle[data-dg]{touch-action:none}
 .ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.axl{display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center;font-size:.8rem;color:var(--mu);margin:.15rem 0 1.1rem}.axl input{width:5.2em;font-size:.8rem;padding:.15rem .3rem}.axl button{padding:.15rem .6rem;font-size:.8rem}
 </style></head><body><a class="skip" href="#main">Saltar al contenido</a>
 <div class="app"><nav class="rail" aria-label="Secciones">
 <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="7" fill="none" stroke="#7fe0ea" stroke-width="2"/><path d="M7 21h4l2-8 3 12 3-9 2 5h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>MDOF</b><span>Sólidos sobre suspensiones</span></div></div>
@@ -683,17 +684,21 @@ function legSVG(it,pos,L,T,pw,ph){if(!it||!it.length)return '';const fs=15,rh=22
  x0=pos==='tl'||pos==='bl'?L+10:L+pw-w-10,y0=pos==='bl'||pos==='br'?T+ph-h-10:T+10;
  return `<g><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="4" fill="var(--bg)" fill-opacity=".88" stroke="var(--bd)"/>`+it.map((a,i)=>{const y=y0+5+rh*i+rh/2;
   return (a.dot?`<circle cx="${x0+17}" cy="${y}" r="5" fill="${a.c}"/>`:`<line x1="${x0+6}" x2="${x0+28}" y1="${y}" y2="${y}" stroke="${a.c}" stroke-width="3"${a.d?` stroke-dasharray="${a.d}"`:''}/>`)+`<text x="${x0+36}" y="${y+5}" fill="var(--fg)" font-size="${fs}">${a.n}</text>`}).join('')+'</g>'}
-function chartSVG(o){const W=800,H=380,L=96,R=22,T=14,Bt=70,pw=W-L-R,ph=H-T-Bt,{xs,ser,lg}=o,x0=xs[0],x1=xs[xs.length-1];
+let AXL={},CHN=0;
+function chartSVG(o){const W=800,H=380,L=96,R=22,T=14,Bt=70,pw=W-L-R,ph=H-T-Bt,{xs,ser,lg}=o,key=(o.ylab||'')+'|'+(o.xlab||''),lim=AXL[key]||{},num=v=>(v===undefined||v===''||v===null||!isFinite(+v))?null:+v,ux0=num(lim.x0),ux1=num(lim.x1),uy0=num(lim.y0),uy1=num(lim.y1);
+ let x0=xs[0],x1=xs[xs.length-1],ay0=null,ay1=null;const ax0=x0,ax1=x1;if(ux0!==null)x0=ux0;if(ux1!==null)x1=ux1;if(!(x1>x0)){x0=ax0;x1=ax1}
  let lo=Infinity,hi=-Infinity,vmin=Infinity;
- ser.forEach(a=>a.v.forEach(v=>{if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);if(v>0)vmin=Math.min(vmin,v)}}));
+ ser.forEach(a=>a.v.forEach((v,i)=>{if(xs[i]<x0||xs[i]>x1)return;if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);if(v>0)vmin=Math.min(vmin,v)}}));
  (o.hl||[]).forEach(h=>{lo=Math.min(lo,h.v);hi=Math.max(hi,h.v)});
  if(!isFinite(hi))return '';
  const ticks=[];let Y,dec=1;
  if(lg){hi=10**Math.ceil(Math.log10(Math.max(hi,1e-12)));let l=10**Math.floor(Math.log10(Math.max(vmin,hi*1e-6)));if(!(l<hi))l=hi/10;lo=l;
-  for(let e=Math.round(Math.log10(lo));e<=Math.round(Math.log10(hi));e++)ticks.push(10**e);
+  ay0=lo;ay1=hi;if(uy0>0)lo=uy0;if(uy1>0&&uy1>lo)hi=uy1;
+  for(let e=Math.floor(Math.log10(lo));e<=Math.ceil(Math.log10(hi));e++)if(10**e>=lo*(1-1e-9)&&10**e<=hi*(1+1e-9))ticks.push(10**e);
   Y=v=>T+ph-ph*Math.log10(Math.max(v,lo)/lo)/Math.log10(hi/lo)}
- else{if(!o.tight){lo=Math.min(0,lo);hi=Math.max(0,hi)}if(hi===lo)hi=lo+1;const st=nstep((hi-lo)/5);lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;
-  for(let i=0;lo+i*st<=hi+st*1e-6;i++)ticks.push(+(lo+i*st).toPrecision(12));dec=st>=0.1?1:Math.min(6,Math.ceil(-Math.log10(st)));
+ else{if(!o.tight){lo=Math.min(0,lo);hi=Math.max(0,hi)}if(hi===lo)hi=lo+1;let st=nstep((hi-lo)/5);lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;ay0=lo;ay1=hi;
+  if(uy0!==null)lo=uy0;if(uy1!==null)hi=uy1;if(!(hi>lo)){lo=ay0;hi=ay1}st=nstep((hi-lo)/5);
+  for(let i=Math.ceil(lo/st-1e-9);i*st<=hi+st*1e-6;i++)ticks.push(+(i*st).toPrecision(12));dec=st>=0.1?1:Math.min(6,Math.ceil(-Math.log10(st)));
   Y=v=>T+ph-ph*(v-lo)/(hi-lo)}
  const lx=!!o.lx&&x0>0,X=lx?(v=>L+pw*Math.log10(v/x0)/Math.log10(x1/x0)):(v=>L+pw*(v-x0)/(x1-x0)),xst=nstep((x1-x0)/6),xt=[];
  if(lx){for(let e=Math.floor(Math.log10(x0));e<=Math.ceil(Math.log10(x1));e++)[1,2,5].forEach(k=>{const v=k*10**e;if(v>=x0*(1-1e-9)&&v<=x1*(1+1e-9))xt.push(v)})}
@@ -705,11 +710,19 @@ function chartSVG(o){const W=800,H=380,L=96,R=22,T=14,Bt=70,pw=W-L-R,ph=H-T-Bt,{
  xt.forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T+ph}" ${dash}/><text x="${X(v)}" y="${T+ph+24}" text-anchor="middle" fill="var(--mu)" font-size="16">${lx?(v>=1?String(+v.toPrecision(3)):String(+v.toPrecision(2))):(xst>=1?v.toFixed(0):v.toFixed(1))}</text>`});
  if(!lg&&lo<0&&hi>0)s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mu)"/>`;
  s+=`<text x="${L+pw/2}" y="${H-10}" text-anchor="middle" fill="var(--fg)" font-size="18">${o.xlab}</text><text transform="translate(22,${T+ph/2}) rotate(-90)" text-anchor="middle" fill="var(--fg)" font-size="18">${o.ylab}</text>`;
+ const cid='cl'+(++CHN);s+=`<clipPath id="${cid}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath><g clip-path="url(#${cid})">`;
  (o.hl||[]).forEach(h=>{s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(h.v)}" y2="${Y(h.v)}" stroke="${h.c}" stroke-width="1.6" stroke-dasharray="8 5"/>`});
  ser.forEach(a=>{s+=`<polyline fill="none" stroke="${a.c}" stroke-width="${a.w||2}"${a.d?` stroke-dasharray="${a.d}"`:''} stroke-linejoin="round" points="${a.v.map((v,i)=>isFinite(v)?X(xs[i]).toFixed(1)+','+Y(v).toFixed(1):'').filter(Boolean).join(' ')}"/>`});
- if(o.rng&&o.rng.post)o.rng.post();
- s+=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--mu)"/>`+legSVG(o.leg,o.lpos||'tr',L,T,pw,ph);
- return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:900px;display:block">${s}</svg>`}
+ s+='</g>';if(o.rng&&o.rng.post)o.rng.post();
+ s+=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--mu)"/>`;
+ let lh=0;if(o.leg&&o.leg.length){let x=L,row=0,g2='';o.leg.forEach(a=>{const w=a.n.length*8.2+44;if(x+w>W-R&&x>L){x=L;row++}const y=H+6+row*24+10;
+  g2+=(a.dot?`<circle cx="${x+11}" cy="${y}" r="5" fill="${a.c}"/>`:`<line x1="${x}" x2="${x+22}" y1="${y}" y2="${y}" stroke="${a.c}" stroke-width="3"${a.d?` stroke-dasharray="${a.d}"`:''}/>`)+`<text x="${x+30}" y="${y+5}" fill="var(--fg)" font-size="15">${a.n}</text>`;x+=w+10});lh=(row+1)*24+12;s+=g2}
+ const fv=v=>v===null||v===undefined?'':String(+(+v).toPrecision(5)),inp=(k,u,a)=>`<input data-ap="${k}" value="${u!==null?fv(u):''}" placeholder="${fv(a)}" inputmode="decimal">`;
+ return `<svg viewBox="0 0 ${W} ${H+lh}" style="width:100%;max-width:900px;display:block">${s}</svg>`+
+  `<div class="axl nocalc" data-ak="${encodeURIComponent(key)}"><span>Eje x</span> mín ${inp('x0',ux0,ax0)} máx ${inp('x1',ux1,ax1)} <span>Eje y</span> mín ${inp('y0',uy0,ay0)} máx ${inp('y1',uy1,ay1)} <button class="sc" data-ar="1">Auto</button></div>`}
+function axRedraw(w){const m={charts:drawChart,shc:drawShock,swres:()=>drawSweep(),fres:drawFnd,fst:drawFst,fmob:()=>drawFmob()};let n=w;while(n&&!(n.id in m))n=n.parentElement;if(n)try{m[n.id]()}catch(e){}}
+document.addEventListener('change',e=>{const t=e.target,w=t.closest&&t.closest('.axl');if(!w||!t.dataset.ap)return;const k=decodeURIComponent(w.dataset.ak),l=AXL[k]=AXL[k]||{},v=parseFloat(String(t.value).replace(',','.'));l[t.dataset.ap]=isFinite(v)?v:'';axRedraw(w)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b)return;const w=b.closest('.axl');delete AXL[decodeURIComponent(w.dataset.ak)];axRedraw(w)});
 function drawChart(){const el=$('charts');if(!R2){el.innerHTML='';return}
  const q=$('qty').value,lg=$('lg').checked,sc=w=>q==='d'?1e6:q==='v'?w*1e3:w*w,un={d:'µm',v:'mm/s',a:'m/s²'}[q],nm={d:'Desplazamiento',v:'Velocidad',a:'Aceleración'}[q],
   idx=R2.names.map((_,i)=>i).filter(i=>SEL.has(i)),hv=$('hsel').value||'tot',kr=$('vsel').value==='r'?Math.SQRT1_2:1,
@@ -1068,7 +1081,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='28.2',APP_DATE='15-11-2026';
+const APP_VER='28.3',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
