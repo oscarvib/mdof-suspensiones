@@ -252,6 +252,7 @@ details.md>summary{font-size:15px}
 </section>
 <section class="tp" id="tp3" role="tabpanel" aria-labelledby="tab3" hidden>
 <p>Frecuencias naturales y modos con la rigidez dinámica de cada suspensión (rigidez × factor dinámico/estático).</p>
+<div class="cvbar nocalc"><label>Normalización de las deformadas <select id="mnm"><option value="max">máximo = 1</option><option value="tr">máxima traslación = 1</option><option value="mass">masa unitaria (φᵀMφ = 1)</option></select></label><label>Orientación <select id="mor"><option value="c">modos en columnas</option><option value="r">modos en filas</option></select></label></div>
 <div class="mgrid"><div><div id="resmod" class="card pad"></div></div><div id="v3hostM"></div></div>
 <h3 class="gh">Diagrama de Campbell</h3>
 <p>rpm mín <input class="sm" id="cr0" value="300"> rpm máx <input class="sm" id="cr1" value="1800"> margen ± <input class="sm" id="cmg" value="10"> % &nbsp; rango de cálculo: rpm mín <input class="sm" id="r0b" value="300"> rpm máx <input class="sm" id="r1b" value="1800"> &nbsp; órdenes (multiplicadores separados por comas) <input class="cn" id="cord" value="1, 2, 3, 6" style="width:170px"> &nbsp; f máx del gráfico (Hz, vacío = automático) <input class="sm" id="cy" value=""></p>
@@ -597,13 +598,22 @@ document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classLi
 document.addEventListener('click',e=>{const t=e.target;if(t.id==='mlsug'){document.querySelectorAll('#resmod input.mlab').forEach(x=>{x.value=x.placeholder;S.mlab[x.dataset.m]=x.placeholder});if(typeof updTitle==='function')updTitle();return}
  if(t.id==='mlclr'){S.mlab={};document.querySelectorAll('#resmod input.mlab').forEach(x=>x.value='');if(typeof updTitle==='function')updTitle();return}
  const tr=t.closest&&t.closest('#resmod tr[data-mode]');if(tr&&!t.closest('input')){const sel=$('v3m'),v='m'+tr.dataset.mode;if([...sel.options].some(o=>o.value===v)){sel.value=v;sel.dispatchEvent(new Event('input'));mlSync()}}});
+let MSH=null;
+function drawMSh(){const el=$('mshp');if(!el||!MSH)return;const {md,dn}=MSH,nm=$('mnm').value,or=$('mor').value;
+ const sc=md.map(o=>{if(nm==='mass')return 1;let mx=0;o.phi.forEach((v,i)=>{if(nm==='tr'&&i%6>=3)return;mx=Math.max(mx,Math.abs(v))});return mx>0?1/mx:1}),
+  val=(i,k)=>md[k].phi[i]*sc[k],f=v=>Math.abs(v)<1e-12?'0':(+v.toPrecision(5)).toString().replace('.',',');
+ let rows,head;
+ if(or==='c'){head=['gdl',...md.map((o,k)=>'Modo '+(k+1)+' ('+g(o.f,2).replace('.',',')+' Hz)')];rows=dn.map((d,i)=>[d,...md.map((_,k)=>f(val(i,k)))])}
+ else{head=['Modo','f (Hz)',...dn];rows=md.map((o,k)=>[k+1,g(o.f,3).replace('.',','),...dn.map((_,i)=>f(val(i,k)))])}
+ el.innerHTML='<h3 class="gh">Deformadas modales</h3><p class="mu">'+({max:'Cada modo se escala para que su mayor componente valga ±1 (traslaciones y giros mezclados, en sus unidades m y rad).',tr:'Cada modo se escala para que su mayor traslación valga ±1; los giros salen en rad por metro.',mass:'Normalización a masa unitaria: φᵀ·M·φ = 1. El signo de cada modo es arbitrario.'})[nm]+' Cada gdl es el movimiento del CdG del componente. Se copia con «Copiar tabla».</p>'+tab(head,rows);decorate()}
+document.addEventListener('input',e=>{if(e.target.id==='mnm'||e.target.id==='mor')drawMSh()});
 function calc(){const R=$('res');drawComb();buildSel();buildShi();buildNlop();$('ln').innerHTML=S.loads.map(l=>`<option value="${l[0]}">`).join('');
  try{const m=build();drawOp(m);
   const md=modal(m),dn=[];m.B.forEach(b=>['x','y','z','θx','θy','θz'].forEach(a=>dn.push((b.name||b.id)+':'+a)));
   $('resmod').innerHTML='<h2>Frecuencias naturales (rigidez × factor dinámico)</h2><p>Cada celda es el % de energía cinética del modo en ese gdl (componente:gdl, en el CdG).</p>'+
    '<div class="cp"><button class="sc" id="mlsug">Usar sugerencias</button><button class="sc" id="mlclr">Limpiar tipos</button></div><datalist id="mlopt">'+MLN.map(x=>'<option value="'+x+'">').join('')+'</datalist><div class="w"><table><tr><th>#</th><th>f (Hz)</th><th>Tipo de modo</th>'+dn.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
-   md.map((o,i)=>'<tr data-mode="'+i+'"><td>'+(i+1)+'</td><td><b>'+g(o.f)+'</b></td><td><input class="mlab nocalc" list="mlopt" data-m="'+i+'" value="'+String(S.mlab[i]||'').replace(/["<&]/g,'')+'" placeholder="'+mlSug(o.pct)+'"></td>'+o.pct.map(p=>`<td style="background:rgba(11,107,203,${Math.min(p,100)/100*.85})">${p<.5?'':g(p,0)}</td>`).join('')+'</tr>').join('')+'</table></div>';
-  MODF=md.map(o=>o.f);V3.set(m,md);mlSync();drawCamp();msCalc(m,md);let h='<h2>Resultados estáticos (rigidez estática)</h2><div class="cp"><button class="sc" data-rcol="1">Contraer todos los casos</button><button class="sc" data-rcol="0">Expandir todos</button></div>'+oriBlock(m);
+   md.map((o,i)=>'<tr data-mode="'+i+'"><td>'+(i+1)+'</td><td><b>'+g(o.f)+'</b></td><td><input class="mlab nocalc" list="mlopt" data-m="'+i+'" value="'+String(S.mlab[i]||'').replace(/["<&]/g,'')+'" placeholder="'+mlSug(o.pct)+'"></td>'+o.pct.map(p=>`<td style="background:rgba(11,107,203,${Math.min(p,100)/100*.85})">${p<.5?'':g(p,0)}</td>`).join('')+'</tr>').join('')+'</table></div><div id="mshp"></div>';
+  MSH={md,dn,M:m.M};drawMSh();MODF=md.map(o=>o.f);V3.set(m,md);mlSync();drawCamp();msCalc(m,md);let h='<h2>Resultados estáticos (rigidez estática)</h2><div class="cp"><button class="sc" data-rcol="1">Contraer todos los casos</button><button class="sc" data-rcol="0">Expandir todos</button></div>'+oriBlock(m);
   S.cases.forEach(c=>{let r;try{r=runCase(m,c)}catch(er){h+='<div class="case'+(RCOL.has(c.n)?' cl':'')+'"><h3 style="font-size:14px;margin:14px 0 4px">'+c.n+'</h3><p class="err">'+er.message+'</p></div>';return}h+='<div class="case'+(RCOL.has(c.n)?' cl':'')+'"><h3 style="font-size:14px;margin:14px 0 4px">'+c.n+'</h3><p>'+c.items.map(i=>i[1]+'×'+i[0]).join(' + ')+'</p>';
    if(!r){h+='<p class="err">Sistema singular: faltan suspensiones o gdl sin restringir.</p></div>';return}
    h+='<h4 class="gh">Centros de gravedad</h4>'+tab(['Comp','ux mm','uy mm','uz mm','θx mrad','θy mrad','θz mrad'],m.B.map((b,k)=>[bl(b),...[0,1,2].map(i=>g(r.q[6*k+i]*1e3,3)),...[3,4,5].map(i=>g(r.q[6*k+i]*1e3,3))]));
@@ -1097,7 +1107,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.1',APP_DATE='15-11-2026';
+const APP_VER='29.2',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1336,7 +1346,7 @@ $('bsrs').onclick=()=>{try{const A=ev($('ma').value),T=ev($('mT').value)/1e3,ze=
  S.srs=srsTable(A,T,ze);draw('srs');calc();$('srsmsg').textContent=''}catch(e){$('srsmsg').textContent=' '+e.message}};
 
 /* ---------- copiar tablas y gráficas ---------- */
-const RES=['res','resmod','campt','camp','charts','shk','shc','mres','swres','fres','fmob'];
+const RES=['res','resmod','fst','campt','camp','charts','shk','shc','mres','swres','fres','fmob'];
 const TB='<div class="cp"><button class="sc" data-cp="t">Copiar tabla</button></div>';
 function decorate(){RES.forEach(id=>{const el=$(id);if(!el)return;
  el.querySelectorAll('.case').forEach(c=>{if(c.dataset.dec)return;c.dataset.dec=1;
