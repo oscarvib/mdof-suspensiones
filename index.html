@@ -332,6 +332,9 @@ details.md>summary{font-size:15px}
 <label class="opt oi"><input type="checkbox" id="v3b" checked> Prismas</label><label class="opt oi"><input type="checkbox" id="v3s" checked> Suspensiones</label><label class="opt oi"><input type="checkbox" id="v3x" checked> Ejes locales de tacos</label><label class="opt oi"><input type="checkbox" id="v3c2" checked> CdG</label><label class="opt oi"><input type="checkbox" id="v3l"> Etiquetas</label><label class="opt oi"><input type="checkbox" id="v3g" checked> Cuadrícula</label>
 <button class="sc" data-v3="img">Copiar imagen</button><button class="sc" data-v3="big">Ampliar</button></div>
 <div class="v3w"><canvas id="v3c"></canvas></div>
+<details id="v3td" class="nsd nocalc"><summary>Tabla con las deformadas de los modos (para copiar)</summary>
+<div class="cvbar nocalc"><label>Puntos <select id="v3tp"><option value="cdg">CdG de los componentes y puntos adicionales</option><option value="mt">Extremos A y B de los tacos</option><option value="box">Vértices de los prismas</option><option value="all">Todos</option></select></label><label>Normalización <select id="v3tn"><option value="max">máximo desplazamiento = 1</option><option value="mass">masa unitaria (φᵀMφ = 1)</option></select></label></div>
+<div id="v3tab"></div></details>
 <p class="mu">Arrastrar: girar · Mayús + arrastrar (o botón central o derecho): desplazar · Rueda: zoom (sobre el cursor) · Doble clic: ajustar la vista. Prismas translúcidos definidos por las dos esquinas opuestas de la tabla de masas; el círculo es el CdG de cada masa y la cruz con círculo, el CdG del sólido combinado. Suspensiones: cuadrado en el punto A y círculo en el punto B (negro: taco; verde discontinuo: taco con gap; naranja grueso: acoplamiento; gris discontinuo: desactivado). En la animación cada vértice se mueve con el desplazamiento del CdG de su sólido más el giro por la distancia a ese CdG (u + θ×r); el punto B de un componente suelo permanece fijo.</p></div></div></section>
 <section class="tp" id="tp9" role="tabpanel" aria-labelledby="tab9" hidden>
 <p><b>Estático:</b> el taco sigue la curva de compresión (y la de tracción) y su rigidez radial se toma a la carga vertical que soporta. <b>Modal, respuesta forzada y choque:</b> la rigidez vertical es la tangente a la curva en el estado de operación, y las radiales se toman a esa misma carga; ambas se multiplican por el factor estático-dinámico de la tabla de suspensiones. Los tacos lineales con las mismas rigideces se agrupan y se dibujan como rectas.</p>
@@ -1107,7 +1110,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.2',APP_DATE='15-11-2026';
+const APP_VER='29.3',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1346,7 +1349,7 @@ $('bsrs').onclick=()=>{try{const A=ev($('ma').value),T=ev($('mT').value)/1e3,ze=
  S.srs=srsTable(A,T,ze);draw('srs');calc();$('srsmsg').textContent=''}catch(e){$('srsmsg').textContent=' '+e.message}};
 
 /* ---------- copiar tablas y gráficas ---------- */
-const RES=['res','resmod','fst','campt','camp','charts','shk','shc','mres','swres','fres','fmob'];
+const RES=['res','resmod','fst','v3tab','campt','camp','charts','shk','shc','mres','swres','fres','fmob'];
 const TB='<div class="cp"><button class="sc" data-cp="t">Copiar tabla</button></div>';
 function decorate(){RES.forEach(id=>{const el=$(id);if(!el)return;
  el.querySelectorAll('.case').forEach(c=>{if(c.dataset.dec)return;c.dataset.dec=1;
@@ -1609,7 +1612,21 @@ const V3=(()=>{
  new ResizeObserver(sched).observe(cv);
  document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTimeout(sched,50)));
  let ERR='';function err(msg){ERR=msg||'';try{$('v3at').textContent=ERR?'⚠ El modelo tiene un error y no se actualiza: '+ERR:''}catch(e){}sched()}
- return{set:(m,md)=>{ERR='';set(m,md)},draw:sched,redraw:sched,err}})();
+ function shapeTab(){const el=$('v3tab');if(!el||!M||!MD||!$('v3td').open)return;const st=$('v3tp').value,nm=$('v3tn').value,pts=[];
+  const dp=(phi,k,p)=>{if(k<0)return[0,0,0];const u=phi.slice(6*k,6*k+3),t=phi.slice(6*k+3,6*k+6),c=M.B[k].c,r=[p[0]-c[0],p[1]-c[1],p[2]-c[2]];return[u[0]+t[1]*r[2]-t[2]*r[1],u[1]+t[2]*r[0]-t[0]*r[2],u[2]+t[0]*r[1]-t[1]*r[0]]};
+  const cn=k=>k<0?'suelo':(M.B[k].name||('Comp '+M.B[k].id));
+  const add=(nm2,k,p)=>pts.push({nm:nm2,k,p});
+  if(st==='cdg'||st==='all'){geo.cc.forEach(c=>add(c.nm+' (CdG del conjunto)',c.k,c.p));S.points.forEach(q=>{const k=M.ids.indexOf(q[1]);if(k>=0&&[q[2],q[3],q[4]].every(isN))add(q[0]+' (punto adicional)',k,[q[2],q[3],q[4]])})}
+  if(st==='all'){geo.cg.forEach(c=>add(c.nm+' (CdG)',c.k,c.p))}
+  if(st==='mt'||st==='all')geo.mt.forEach(t=>{add((t.nm||'taco')+' · punto A',t.ka,t.A);add((t.nm||'taco')+' · punto B',t.kb,t.B)});
+  if(st==='box'||st==='all')geo.boxes.forEach(b=>b.v.forEach((q,i)=>add(b.nm+(b.cyl?' · extremo '+(i?'B':'A'):' · vértice '+(i+1)),b.k,q)));
+  const mds=MD.slice(0,30),sc2=mds.map(o=>{if(nm==='mass')return 1;let mx=0;pts.forEach(q=>{mx=Math.max(mx,Math.hypot(...dp(o.phi,q.k,q.p)))});return mx>0?1/mx:1});
+  const f=v=>Math.abs(v)<1e-12?'0':(+v.toPrecision(5)).toString().replace('.',',');
+  const rows=[];pts.forEach(q=>['x','y','z'].forEach((d,di)=>rows.push([q.nm,cn(q.k),d,...[0,1,2].map(i=>f(q.p[i])).slice(0,0),...mds.map((o,j)=>f(dp(o.phi,q.k,q.p)[di]*sc2[j]))])));
+  el.innerHTML=(pts.length?tab(['Punto','Componente','Dir.',...mds.map((o,j)=>'Modo '+(j+1)+' ('+g(o.f,2).replace('.',',')+' Hz)')],rows):'<p class="mu">No hay puntos de este tipo.</p>')+'<p class="mu">'+(nm==='mass'?'Desplazamiento de cada punto con los modos normalizados a masa unitaria (φᵀMφ = 1).':'Cada modo se escala para que el mayor desplazamiento de los puntos listados valga 1 (el modo es adimensional; la amplitud real es arbitraria).')+' Movimiento de sólido rígido en pequeño, igual que el que se dibuja, sin la exageración de la vista. Los puntos del suelo tienen desplazamiento nulo.</p>';decorate()}
+ document.addEventListener('input',e=>{if(e.target.id==='v3tp'||e.target.id==='v3tn')shapeTab()});
+ document.addEventListener('toggle',e=>{if(e.target.id==='v3td')shapeTab()},true);
+ return{set:(m,md)=>{ERR='';set(m,md);shapeTab()},draw:sched,redraw:sched,err}})();
 
 $('res').addEventListener('click',e=>{const h=e.target.closest('.case>h3');if(!h)return;const cs=h.parentElement;cs.classList.toggle('cl');const n=h.textContent.trim();cs.classList.contains('cl')?RCOL.add(n):RCOL.delete(n)});
 /* ======== tacos no lineales: curvas fuerza-deformación (compresión +) ======== */
