@@ -332,6 +332,10 @@ details.md>summary{font-size:15px}
 <label class="opt oi"><input type="checkbox" id="v3b" checked> Prismas</label><label class="opt oi"><input type="checkbox" id="v3s" checked> Suspensiones</label><label class="opt oi"><input type="checkbox" id="v3x" checked> Ejes locales de tacos</label><label class="opt oi"><input type="checkbox" id="v3c2" checked> CdG</label><label class="opt oi"><input type="checkbox" id="v3l"> Etiquetas</label><label class="opt oi"><input type="checkbox" id="v3g" checked> Cuadrícula</label>
 <button class="sc" data-v3="img">Copiar imagen</button><button class="sc" data-v3="big">Ampliar</button></div>
 <div class="v3w"><canvas id="v3c"></canvas></div>
+<details id="v3ts" class="nsd nocalc"><summary>Hoja con las imágenes de los modos</summary>
+<div class="cvbar nocalc"><label>Modos <input id="v3sn" class="sm" value="12" inputmode="numeric"></label><label>Columnas <input id="v3ss" class="sm" value="3" inputmode="numeric"></label><label>Ancho de cada imagen (px) <input id="v3sw" class="sm" value="420" inputmode="numeric"></label><label>Vista <select id="v3sv"><option value="cur">la actual</option><option value="iso">isométrica</option><option value="alz">alzado (x-z)</option><option value="per">perfil (y-z)</option><option value="pla">planta (x-y)</option></select></label>
+<button class="sc" id="v3sg">Generar</button><button class="sc" id="v3sc2">Copiar imagen</button><button class="sc" id="v3sd">Descargar PNG</button></div>
+<p class="mu">Cada modo se dibuja en su desplazamiento máximo con la amplitud del control «Amplitud» y las opciones de la vista (prismas, suspensiones, etiquetas…). Hasta 30 modos.</p><div id="v3sh"></div></details>
 <details id="v3td" class="nsd nocalc"><summary>Tabla con las deformadas de los modos (para copiar)</summary>
 <div class="cvbar nocalc"><label>Puntos <select id="v3tp"><option value="cdg">CdG de los componentes y puntos adicionales</option><option value="mt">Extremos A y B de los tacos</option><option value="box">Vértices de los prismas</option><option value="all">Todos</option></select></label><label>Normalización <select id="v3tn"><option value="max">máximo desplazamiento = 1</option><option value="mass">masa unitaria (φᵀMφ = 1)</option></select></label></div>
 <div id="v3tab"></div></details>
@@ -1110,7 +1114,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.3',APP_DATE='15-11-2026';
+const APP_VER='29.4',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1624,6 +1628,20 @@ const V3=(()=>{
   const f=v=>Math.abs(v)<1e-12?'0':(+v.toPrecision(5)).toString().replace('.',',');
   const rows=[];pts.forEach(q=>['x','y','z'].forEach((d,di)=>rows.push([q.nm,cn(q.k),d,...[0,1,2].map(i=>f(q.p[i])).slice(0,0),...mds.map((o,j)=>f(dp(o.phi,q.k,q.p)[di]*sc2[j]))])));
   el.innerHTML=(pts.length?tab(['Punto','Componente','Dir.',...mds.map((o,j)=>'Modo '+(j+1)+' ('+g(o.f,2).replace('.',',')+' Hz)')],rows):'<p class="mu">No hay puntos de este tipo.</p>')+'<p class="mu">'+(nm==='mass'?'Desplazamiento de cada punto con los modos normalizados a masa unitaria (φᵀMφ = 1).':'Cada modo se escala para que el mayor desplazamiento de los puntos listados valga 1 (el modo es adimensional; la amplitud real es arbitraria).')+' Movimiento de sólido rígido en pequeño, igual que el que se dibuja, sin la exageración de la vista. Los puntos del suelo tienen desplazamiento nulo.</p>';decorate()}
+ function sheet(n,cols,vw,tw){if(!cv.offsetParent||!MD||!MD.length)return null;
+  const sel=$('v3m'),old=sel.value,oc={...cam},oph=an.ph,wp=an.play;if(wp)play(false);
+  const nm=Math.max(1,Math.min(n,MD.length,30)),W0=cv.width,H0=cv.height,ch=Math.round(tw*H0/W0),rows=Math.ceil(nm/cols),out=document.createElement('canvas');out.width=tw*cols;out.height=ch*rows;
+  const o2=out.getContext('2d'),BG=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#fff';o2.fillStyle=BG;o2.fillRect(0,0,out.width,out.height);
+  if(vw!=='cur'){const v={iso:[-55,22],alz:[-90,0],per:[0,0],pla:[-90,90]}[vw];cam.az=v[0]*Math.PI/180;cam.el=v[1]*Math.PI/180;cam.z=1;cam.px=cam.py=0}
+  try{for(let i=0;i<nm;i++){sel.value='m'+i;cur='m'+i;setField();an.ph=.25;draw();const x=(i%cols)*tw,y=Math.floor(i/cols)*ch;o2.drawImage(cv,x,y,tw,ch);o2.strokeStyle='#adb5bd';o2.lineWidth=1;o2.strokeRect(x+.5,y+.5,tw-1,ch-1);
+    let lab='';try{lab=S.mlab[i]||mlSug(MD[i].pct)}catch(e){}const sh=Math.round(tw/12);o2.fillStyle=BG;o2.fillRect(x+1,y+1,tw-2,sh);o2.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--fg').trim()||'#222';o2.font='bold '+Math.round(sh*.55)+'px Arial, sans-serif';o2.fillText('Modo '+(i+1)+' · '+g(MD[i].f,2).replace('.',',')+' Hz'+(lab?' · '+lab:''),x+10,y+Math.round(sh*.72))}}
+  finally{sel.value=old;cur=old;setField();Object.assign(cam,oc);an.ph=oph;draw();if(wp)play(true)}
+  return out}
+ let SHT=null;
+ document.addEventListener('click',e=>{const id=e.target.id;if(id==='v3sg'){const c=sheet(+$('v3sn').value||12,Math.max(1,+$('v3ss').value||3),$('v3sv').value,Math.max(150,Math.min(900,+$('v3sw').value||420)));const h=$('v3sh');
+   if(!c){h.innerHTML='<p class="mu">Abre esta pestaña con el modelo calculado para generar las imágenes.</p>';SHT=null;return}SHT=c;c.style.cssText='max-width:100%;height:auto;display:block;border:1px solid var(--bd)';h.innerHTML='';h.appendChild(c)}
+  if(id==='v3sc2'&&SHT)SHT.toBlob(b=>{try{navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>{e.target.textContent='Copiada ✓';setTimeout(()=>e.target.textContent='Copiar imagen',1500)}).catch(()=>{e.target.textContent='No se pudo copiar'})}catch(er){e.target.textContent='No se pudo copiar'}});
+  if(id==='v3sd'&&SHT){const a=document.createElement('a');a.href=SHT.toDataURL('image/png');a.download='modos_de_vibracion.png';a.click()}});
  document.addEventListener('input',e=>{if(e.target.id==='v3tp'||e.target.id==='v3tn')shapeTab()});
  document.addEventListener('toggle',e=>{if(e.target.id==='v3td')shapeTab()},true);
  return{set:(m,md)=>{ERR='';set(m,md);shapeTab()},draw:sched,redraw:sched,err}})();
