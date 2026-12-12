@@ -217,6 +217,7 @@ details.md>summary{font-size:15px}
 
 <h2>Gráficas</h2>
 <p class="mu">Arrastra un punto para cambiar su fuerza (o rigidez); con Mayús también cambia la abscisa. Los cambios no afectan al cálculo hasta pulsar «Aceptar cambios». Cada gráfica tiene su botón «Copiar imagen». Para ver dónde trabaja cada taco (rombos) usa la pestaña «Tacos en el cálculo».</p>
+<div class="cvbar nocalc"><label class="opt oi"><input type="checkbox" id="cvten" checked> Mostrar la parte de tracción en las gráficas de fuerza y de rigidez</label></div>
 <div id="cvg1"></div><div id="cvg2"></div><div id="cvg3"></div>
 
 <h2>Figura para informe</h2>
@@ -1048,7 +1049,7 @@ function plotT(t,ser,un,nm0,hl){const nm=nm0||(un==='mm'?'Deformación':'Acelera
 /* ---------- archivo: menú, abrir y guardar (en el equipo) ---------- */
 const MIR=[['cr0','cr0b'],['cr1','cr1b'],['cmg','cmgb'],['r0','r0b'],['r1','r1b']];
 document.addEventListener('input',e=>{const id=e.target.id;for(const [a,b] of MIR){if(id===a)$(b).value=e.target.value;else if(id===b)$(a).value=e.target.value}},true);
-const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct'];
+const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct','cvten'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT=[{description:'Cálculo MDOF (*.mdof.json)',accept:{'application/json':['.json']}}];
 let FH=null,CURP='',DLN='',DEF=null,SNAP='';
@@ -1115,7 +1116,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.5',APP_DATE='15-11-2026';
+const APP_VER='29.6',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1762,22 +1763,24 @@ function cvPlot(o){const W=720,Hh=o.H||300,L=64,R=16,T=o.title?(o.sub?50:34):14,
  (o.marks||[]).forEach(d=>{const x=sx(d.x),y=sy(d.y),k=d.s||1;s+=`<path d="M${x} ${y-8*k}L${x+7*k} ${y}L${x} ${y+8*k}L${x-7*k} ${y}Z" fill="${d.c}" stroke="var(--bg)" stroke-width="1.5" style="pointer-events:none"><title>${esc(d.t||'')}</title></path>`});
  const lg=(o.leg||[]).map((l,i)=>`<g transform="translate(${L+10+i*150},${T+12})"><line x1="0" x2="20" y1="0" y2="0" stroke="${l.c}" stroke-width="2.4"${l.dash?' stroke-dasharray="5 3"':''}/><text x="26" y="4" font-size="12" fill="var(--fg)">${esc(l.t)}</text></g>`).join('');
  return `<div class="cvch"><button class="sc cvcp" data-cvcp="${esc((o.fn||o.title||'curva').replace(/[^\wáéíóúñÁÉÍÓÚÑ.-]+/g,'_'))}" title="Copiar la gráfica como imagen (si el navegador no lo permite, la descarga)">Copiar imagen</button><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;display:block;touch-action:none" data-l="${L}" data-t="${T}" data-pw="${pw}" data-ph="${ph}" data-x0="${b.x0}" data-x1="${b.x1}" data-y0="${b.y0}" data-y1="${b.y1}" font-family="inherit"><rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--bd)"/>${s}${lg}${o.title?`<text x="${L+pw/2}" y="21" text-anchor="middle" font-size="15" font-weight="600" fill="var(--fg)">${esc(o.title)}</text>${o.sub?`<text x="${L+pw/2}" y="39" text-anchor="middle" font-size="12.5" fill="var(--mu)">${esc(o.sub)}</text>`:''}`:''}<text x="${L+pw/2}" y="${Hh-8}" text-anchor="middle" font-size="13" fill="var(--fg)">${esc(o.xl)}</text><text transform="translate(15,${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--fg)">${esc(o.yl)}</text></svg></div>`}
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='cvten'||t.id==='fg_ten'){const o=t.id==='cvten'?$('fg_ten'):$('cvten');if(o&&o.checked!==t.checked){o.checked=t.checked;if(t.id==='cvten')o.dispatchEvent(new Event('input',{bubbles:true}))}
+  setTimeout(()=>{try{cvPlots()}catch(er){}try{useRender()}catch(er){}},0)}});
 function cvPlots(){if(!CW){['cvg1','cvg2','cvg3','cvfig'].forEach(i=>$(i).innerHTML='');$('cvmsg').innerHTML='';return}
  const msgs=cvCheck(CW);$('cvmsg').innerHTML=msgs.map(([k,t])=>`<p class="${k==='err'?'err':'mu'}">${k==='err'?'✖ ':k==='warn'?'⚠ ':'ℹ '}${esc(t)}</p>`).join('');
  cvFig();let c;try{c=compileCurve(CW)}catch(e){return}if(!c.ok)return;
  cvGr(CW,c,S.curves[CWI]?S.curves[CWI].name:'',[],['cvg1','cvg2','cvg3'],{edit:1})}
 function cvGr(CW,c,nm,ops,ids,op){op=op||{};const ed=!!op.edit,sub='',SB=op.sub||'',
- xc=c.comp.xmax,xt=c.own?c.ten.xmax:xc,xa=-xt,xb=xc*1.15,N=300,xs=[];for(let i=0;i<=N;i++)xs.push(xa+(xb-xa)*i/N);
+ xc=c.comp.xmax,xt=c.own?c.ten.xmax:xc,wt=!$('cvten')||$('cvten').checked,xa=wt?-xt:0,xb=xc*1.15,N=300,xs=[];for(let i=0;i<=N;i++)xs.push(xa+(xb-xa)*i/N);
  const pr=(arr,sg)=>arr.map(r=>[+r[0],+r[1]]).filter(r=>isFinite(r[0])&&isFinite(r[1]));
  const fixF=k=>ed&&CDG&&CDG.g===k?CDG.b:null;
- const tested=xs.filter(x=>x<=xc&&x>=-xt),ext=xs.filter(x=>x>=xc);
+ const tested=xs.filter(x=>x<=xc&&x>=xa),ext=xs.filter(x=>x>=xc),XL=wt?'Deformación δ (mm):  ← tracción · compresión →':'Compresión δ (mm)';
  const dC=(CW.comp||[]).map((r,i)=>({x:+r[0],y:+r[1],c:'#2a7de1',r:ed?4.5:3.5,drag:ed&&(i>0||+r[0]>0)?['comp',i]:null})).filter(d=>isFinite(d.x)&&isFinite(d.y)&&!op.lin),
-  dT=CW.tm==='own'?(CW.ten||[]).map((r,i)=>({x:-r[0],y:-r[1],c:'#e8590c',r:ed?4.5:3.5,drag:ed?['ten',i]:null})).filter(d=>isFinite(d.x)&&isFinite(d.y)):[];
- $(ids[0]).innerHTML=cvPlot({fn:nm+'_F',title:nm+' · Fuerza vertical frente a deformación',sub:SB,xl:'Deformación δ (mm):  ← tracción · compresión →',yl:'Fz (kN)',H:340,fix:fixF(1),
+  dT=wt&&CW.tm==='own'?(CW.ten||[]).map((r,i)=>({x:-r[0],y:-r[1],c:'#e8590c',r:ed?4.5:3.5,drag:ed?['ten',i]:null})).filter(d=>isFinite(d.x)&&isFinite(d.y)):[];
+ $(ids[0]).innerHTML=cvPlot({fn:nm+'_F',title:nm+' · Fuerza vertical frente a deformación',sub:SB,xl:XL,yl:'Fz (kN)',H:340,fix:fixF(1),
   ser:[{p:tested.map(x=>[x,c.P(x)]),c:'#2a7de1'},{p:ext.map(x=>[x,c.P(x)]),c:'#2a7de1',dash:1,w:1.6}],dots:[...dC,...dT],
   marks:ops.map(o=>({x:o.c,y:o.P,c:o.sel?'#7048e8':'#2f9e44',s:o.sel?1.5:1,t:o.mount+': c = '+g(o.c,2)+' mm, Fz = '+g(o.P,2)+' kN'})),leg:[{c:'#2a7de1',t:'curva interpolada'},{c:'#2a7de1',dash:1,t:'extrapolación'}]});
  const dm=[];(c.comp.xmax>0&&!op.lin?cvPrep(CW.comp):[]).forEach((r,i,A)=>{if(i)dm.push({x:(r[0]+A[i-1][0])/2,y:(r[1]-A[i-1][1])/(r[0]-A[i-1][0]),c:'#868e96',hol:1,r:3.5})});
- $(ids[1]).innerHTML=cvPlot({fn:nm+'_K',title:nm+' · Rigidez vertical tangente',sub:SB,xl:'Deformación δ (mm):  ← tracción · compresión →',yl:'dFz/dδ (kN/mm)',H:280,fix:fixF(2),
+ $(ids[1]).innerHTML=cvPlot({fn:nm+'_K',title:nm+' · Rigidez vertical tangente',sub:SB,xl:XL,yl:'dFz/dδ (kN/mm)',H:280,fix:fixF(2),
   ser:[{p:tested.map(x=>[x,Math.max(c.dP(x),c.kmin)]),c:'#2a7de1'},{p:ext.map(x=>[x,Math.max(c.dP(x),c.kmin)]),c:'#2a7de1',dash:1,w:1.6}],dots:dm,
   marks:ops.map(o=>({x:o.c,y:o.kz,c:o.sel?'#7048e8':'#2f9e44',s:o.sel?1.5:1,t:o.mount+': kz tangente = '+g(o.kz,3)+' kN/mm'})),leg:[{c:'#2a7de1',t:'tangente de la curva'},{c:'#868e96',t:'○ pendiente entre puntos'}]});
  const pm=Math.max(...(CW.comp||[]).map(r=>+r[1]).filter(isFinite),...(CW.kx||[]).map(r=>+r[0]).filter(isFinite),...(CW.ky||[]).map(r=>+r[0]).filter(isFinite),1),ps=[];for(let i=0;i<=200;i++)ps.push(pm*i/200);
