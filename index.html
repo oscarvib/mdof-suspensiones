@@ -319,7 +319,8 @@ details.md>summary{font-size:15px}
 <label class="opt"><input type="checkbox" id="rp2" checked> Modal (frecuencias y diagrama de Campbell)</label>
 <label class="opt"><input type="checkbox" id="rp3" checked> Respuesta dinámica <span class="mu" id="rps3"></span></label>
 <label class="opt"><input type="checkbox" id="rp4" checked> Choque en el tiempo <span class="mu" id="rps4"></span></label>
-<label class="opt"><input type="checkbox" id="rp5" checked> Choque modal (SRS o especificación)</label></p>
+<label class="opt"><input type="checkbox" id="rp5" checked> Choque modal (SRS o especificación)</label>
+<label class="opt"><input type="checkbox" id="rpct"> Curvas de los tacos: imprimir solo la compresión (sin la parte de tracción)</label></p>
 <p><button id="rpv">Vista previa / imprimir</button><button id="rpd" class="sc">Descargar HTML</button><button id="rpw" class="sc">Descargar Word (.doc)</button><span id="rpm" class="mu"></span></p>
 <p>La vista previa abre el informe en una pestaña nueva, donde puedes imprimirlo o guardarlo como PDF. El HTML descargado se abre en Word o en cualquier navegador.</p>
 </section>
@@ -1047,7 +1048,7 @@ function plotT(t,ser,un,nm0,hl){const nm=nm0||(un==='mm'?'Deformación':'Acelera
 /* ---------- archivo: menú, abrir y guardar (en el equipo) ---------- */
 const MIR=[['cr0','cr0b'],['cr1','cr1b'],['cmg','cmgb'],['r0','r0b'],['r1','r1b']];
 document.addEventListener('input',e=>{const id=e.target.id;for(const [a,b] of MIR){if(id===a)$(b).value=e.target.value;else if(id===b)$(a).value=e.target.value}},true);
-const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5'];
+const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT=[{description:'Cálculo MDOF (*.mdof.json)',accept:{'application/json':['.json']}}];
 let FH=null,CURP='',DLN='',DEF=null,SNAP='';
@@ -1114,7 +1115,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.4',APP_DATE='15-11-2026';
+const APP_VER='29.5',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1399,11 +1400,11 @@ function rpStatus(){$('rps3').textContent=R2?'(calculada)':'(sin calcular)';$('r
 const m0gap=()=>S.mount.some(r=>AXI(r[17])>=0&&(typeof r[18]==='number'||typeof r[19]==='number'));
 function cvReport(){const used=[...new Set(S.mount.filter(r=>r[21]&&r[16]==='taco').map(r=>r[21]))].map(cvFind).filter(Boolean);if(!used.length)return '';
  const mn={pchip:'PCHIP (monótona)',lin:'lineal por tramos',spline:'spline cúbico natural',poly:'polinomio ajustado (grado '+'#)'};
- let h='<h3>Curvas de tacos no lineales</h3><p class="par">Estático: el taco sigue la curva de compresión (y la de tracción) y su rigidez radial se toma a la carga vertical. Modal, respuesta forzada y choque: rigidez vertical = tangente a la curva en el estado de operación ('+(OPS.length&&$('cvop').querySelector('b')?esc($('cvop').querySelector('b').textContent):'')+') × factor estático-dinámico; rigideces radiales a esa carga × factor.</p>';
+ let h='<h3>Curvas de tacos no lineales</h3><p class="par">Estático: el taco sigue la curva de compresión'+($('rpct')&&$('rpct').checked?'':' (y la de tracción)')+' y su rigidez radial se toma a la carga vertical. Modal, respuesta forzada y choque: rigidez vertical = tangente a la curva en el estado de operación ('+(OPS.length&&$('cvop').querySelector('b')?esc($('cvop').querySelector('b').textContent):'')+') × factor estático-dinámico; rigideces radiales a esa carga × factor.</p>';
  used.forEach(cv=>{let c;try{c=compileCurve(cv)}catch(e){return}const xc=c.comp.xmax,xt=c.own?c.ten.xmax:xc,N=240,xs=[];for(let i=0;i<=N;i++)xs.push(-xt+(xc*1.1+xt)*i/N);
-  const rf=t=>repFig(cv,{type:t,title:0,w:900,h:t==='F'?560:440}).replace(/ width="\d+" height="\d+"/,' style="width:100%;max-width:720px;height:auto"'),svg=rf('F')+rf('K');
-  h+='<h4>'+esc(cv.name)+'</h4><p class="par">Interpolación: '+(cv.met==='poly'?'polinomio ajustado (grado '+(cv.deg||3)+')':mn[cv.met||'pchip'])+'. Tracción: '+(c.own?'curva propia':'igual que la de compresión')+'. Rigidez tras el último punto: '+(cv.kext>0?esc(cv.kext)+' kN/mm':'tangente final')+'.</p>'+
-   rt(['δ (mm)','Fz (kN)'],cv.comp)+(c.own?'<h4>Tracción</h4>'+rt(['δ (mm)','Fz (kN)'],cv.ten):'')+((cv.kx||[]).length?'<h4>Rigidez radial X</h4>'+rt(['Fz (kN)','kx (kN/mm)'],cv.kx):'')+((cv.ky||[]).length?'<h4>Rigidez radial Y</h4>'+rt(['Fz (kN)','ky (kN/mm)'],cv.ky):'')+svg});
+  const so=$('rpct')&&$('rpct').checked,rf=t=>repFig(cv,{type:t,title:0,w:900,h:t==='F'?560:440,...(so?{ten:0}:{})}).replace(/ width="\d+" height="\d+"/,' style="width:100%;max-width:720px;height:auto"'),svg=rf('F')+rf('K');
+  h+='<h4>'+esc(cv.name)+'</h4><p class="par">Interpolación: '+(cv.met==='poly'?'polinomio ajustado (grado '+(cv.deg||3)+')':mn[cv.met||'pchip'])+'.'+($('rpct')&&$('rpct').checked?'':' Tracción: '+(c.own?'curva propia':'igual que la de compresión')+'.')+' Rigidez tras el último punto: '+(cv.kext>0?esc(cv.kext)+' kN/mm':'tangente final')+'.</p>'+
+   rt(['δ (mm)','Fz (kN)'],cv.comp)+(c.own&&!($('rpct')&&$('rpct').checked)?'<h4>Tracción</h4>'+rt(['δ (mm)','Fz (kN)'],cv.ten):'')+((cv.kx||[]).length?'<h4>Rigidez radial X</h4>'+rt(['Fz (kN)','kx (kN/mm)'],cv.kx):'')+((cv.ky||[]).length?'<h4>Rigidez radial Y</h4>'+rt(['Fz (kN)','ky (kN/mm)'],cv.ky):'')+svg});
  if(OPS.length)h+='<h4>Estado de operación de los tacos</h4>'+rt(['Suspensión','Curva','c (mm)','Fz (kN)','kz tangente (kN/mm)','kx (kN/mm)','ky (kN/mm)'],OPS.map(o=>[o.mount,o.curve,+o.c.toFixed(2),+o.P.toFixed(2),+o.kz.toFixed(3),+o.kx.toFixed(3),+o.ky.toFixed(3)]));
  return h}
 function buildReport(){
@@ -1827,7 +1828,7 @@ function repFig(cv,o){o=Object.assign({},FIG,o||{});let c;try{c=compileCurve(cv)
  const legF=[{t:'Compresión (interpolada)',c:CB},...(tens?[{t:c.own?'Tracción (curva propia)':'Tracción (simétrica)',c:CO}]:[]),...(o.ext?[{t:'Extrapolación',c:CB,dash:'7 5'}]:[]),...(o.pts?[{t:'Puntos de ensayo',c:CB,k:'dot',h:1}]:[]),...(o.op&&ops.length?[{t:'Punto de trabajo',c:CG,k:'dia'}]:[])];
  const sets=(f)=>{const s=[{p:part(f,0,xc),c:CB}];if(tens)s.push({p:part(f,-xt,0),c:CO});if(o.ext)s.push({p:part(f,xc,xc*1.14,40),c:CB,dash:'7 5'});return s};
  const dotsF=o.pts?[...(cv.comp||[]).map(r=>({x:+r[0],y:+r[1],c:CB,hol:1})),...(c.own&&tens?(cv.ten||[]).map(r=>({x:-r[0],y:-r[1],c:CO,hol:1})):[])].filter(d=>isFinite(d.x)&&isFinite(d.y)):[];
- const dK=v=>Math.max(c.dP(v),c.kmin),XL='Deformación δ (mm)   ← tracción · compresión →';
+ const dK=v=>Math.max(c.dP(v),c.kmin),XL=tens?'Deformación δ (mm)   ← tracción · compresión →':'Compresión δ (mm)';
  const pF={xr,ser:sets(v=>c.P(v)),dots:dotsF,marks:opM(a=>a.c,a=>a.P,a=>'δ = '+fm(a.c,2)+' mm; Fz = '+fm(a.P,2)+' kN'),ylab:'Fuerza vertical Fz (kN)',xlab:XL,leg:legF};
  const pK={xr,ser:sets(dK),dots:[],marks:opM(a=>a.c,a=>a.kz,a=>'kz = '+fm(a.kz,3)+' kN/mm'),ylab:'Rigidez tangente (kN/mm)',xlab:XL,leg:o.type==='FK'?[]:legF.filter(l=>l.k!=='dot')};
  let body='';
