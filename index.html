@@ -139,6 +139,7 @@ details.md>summary{font-size:15px}
 .cvch{margin:6px 0 14px;position:relative}.cvcp{position:absolute;right:2px;top:2px;padding:2px 9px;font-size:12px;z-index:2}.cvch svg circle[data-dg]{touch-action:none}
 .ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .axl{display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center;font-size:.8rem;color:var(--mu);margin:.15rem 0 1.1rem}.axl input{width:5.2em;font-size:.8rem;padding:.15rem .3rem}.axl button{padding:.15rem .6rem;font-size:.8rem}
+.nsx{display:block;margin:4px 0;font-size:13.5px}
 </style></head><body><a class="skip" href="#main">Saltar al contenido</a>
 <div class="app"><nav class="rail" aria-label="Secciones">
 <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="7" fill="none" stroke="#7fe0ea" stroke-width="2"/><path d="M7 21h4l2-8 3 12 3-9 2 5h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>MDOF</b><span>Sólidos sobre suspensiones</span></div></div>
@@ -366,6 +367,7 @@ details.md>summary{font-size:15px}
 <h2>2. Resultados</h2>
 <div class="seg" id="nsvb" role="group" aria-label="Qué quieres ver"><button type="button" class="sc" data-nsv="sw" aria-pressed="true">Barrido en frecuencia</button><button type="button" class="sc" data-nsv="rpm" aria-pressed="false">Con las rpm de la máquina</button><button type="button" class="sc" data-nsv="mob" aria-pressed="false">Movilidad de los polines</button></div>
 <p class="mu" id="nsh"></p>
+<details class="nsd nocalc" open><summary>Cargas incluidas en el cálculo</summary><p class="mu">Marca o desmarca cada fila de la tabla Excitación (Respuesta dinámica) para ver su efecto por separado. Solo afecta a esta pestaña.</p><div id="nsex"></div></details>
 <div id="nv0">
 <div class="cvbar"><label>f mín (Hz) <input id="sf0" value="2" size="5"></label><label>f máx (Hz) <input id="sf1" value="500" size="5"></label><label>Puntos <input id="sfn" value="600" size="5"></label><label><input type="checkbox" id="slx"> eje de frecuencia logarítmico</label></div>
 <div class="cvbar nocalc"><label title="Eje global (x, y, z del modelo) de las gráficas por separado del desplegable de más abajo">Eje global de las gráficas por separado <select id="sax"><option value="0">x</option><option value="1">y</option><option value="2" selected>z</option><option value="3">giro x</option><option value="4">giro y</option><option value="5">giro z</option><option value="6">módulo (x, y, z)</option></select></label></div>
@@ -645,10 +647,15 @@ document.addEventListener('input',e=>{const d=e.target.dataset;
  else if(e.target.id==='qty'||e.target.id==='lg'||e.target.id==='hsel'||e.target.id==='vsel'||e.target.id==='rngc'||/^(cr0|cr1|cmg)b?$/.test(e.target.id)){if(R2)drawChart()}
  else if(e.target.id==='exh'||e.target.id==='exz')drawEx()});
 $('brun').onclick=()=>runForced();
+function excUse(){normExc();if($('tp10').hidden)return S.exc;const r=S.exc.filter(e=>e[13]!==0);if(!r.length)throw Error('Ninguna carga marcada: marca al menos una en «Cargas incluidas en el cálculo»');return r}
+function drawNsEx(){const el=$('nsex');if(!el)return;normExc();const fx=v=>+(+v).toPrecision(4);
+ el.innerHTML=S.exc.length?S.exc.map((e,i)=>{const b=e[12]!=='F',d=b?(e[12]==='D'?'Base, movimiento (mm, mrad)':'Base, aceleración (m/s², rad/s²)')+' = ('+e.slice(1,7).map(fx).join(', ')+')':'Fuerza en '+e[0]+' = ('+e.slice(1,4).map(fx).join(', ')+') N, M = ('+e.slice(4,7).map(fx).join(', ')+') N·m';
+  return '<label class="nsx"><input type="checkbox" data-nsx="'+i+'"'+(e[13]!==0?' checked':'')+'> <b>Fila '+(i+1)+'</b> · '+esc(d)+' · orden '+(e[10]==null||e[10]===''?'por defecto':esc(e[10]))+' · fase '+(+e[11]||0)+'°</label>'}).join(''):'<p class="mu">No hay cargas en la tabla Excitación.</p>'}
+document.addEventListener('change',e=>{const t=e.target;if(!(t.dataset&&t.dataset.nsx!==undefined))return;const i=+t.dataset.nsx;if(S.exc[i])S.exc[i][13]=t.checked?1:0;syncForced()});
 function runForced(){try{normExc();
  const m=build(),r0=ev($('r0').value),r1=ev($('r1').value),np=Math.max(2,Math.round(ev($('rn').value))),od=ev($('ord').value),n=m.n;
  if(!(r1>r0&&od>0))throw Error('Rango de rpm u orden no válidos');
- const rows=S.exc.map(e=>{
+ const rows=excUse().map(e=>{
   if(e[12]!=='F'){const o=(e[10]===null||e[10]===''||e[10]===undefined)?od:+e[10];if(!(o>0))throw Error('Excitación: el orden de cada fila debe ser mayor que 0');
    return{o,ph:(+e[11]||0)*Math.PI/180,Fv:Array(n).fill(0),f3:[0,0,0],m0:[0,0,0],p:e.slice(7,10),comp:e[0],base:true,t:e[12],u:e.slice(1,7)}}
   const k=m.ids.indexOf(e[0]);if(k<0)throw Error('Excitación: el componente '+e[0]+' no es móvil');
@@ -704,7 +711,7 @@ function drawEx(){const el=$('excm');if(!R2||!R2.ex){el.innerHTML='';return}
  el.innerHTML=h}
 /* la respuesta forzada se mantiene al día mientras su pestaña está visible */
 let FRT=null;
-function syncForced(){clearTimeout(FRT);if($('tp4').hidden&&$('tp10').hidden){R2=null;['charts','excm','fres','fst','fmob','swres'].forEach(i=>{$(i).innerHTML=''});return}updFoundSums();FRT=setTimeout(()=>{const v4=!$('tp4').hidden,v10=!$('tp10').hidden;if(v4||(v10&&NSV==='rpm'))runForced();if(v10){if(NSV==='sw')runSweep();else if(NSV==='mob')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}}},200)}
+function syncForced(){clearTimeout(FRT);try{drawNsEx()}catch(er){}if($('tp4').hidden&&$('tp10').hidden){R2=null;['charts','excm','fres','fst','fmob','swres'].forEach(i=>{$(i).innerHTML=''});return}updFoundSums();FRT=setTimeout(()=>{const v4=!$('tp4').hidden,v10=!$('tp10').hidden;if(v4||(v10&&NSV==='rpm'))runForced();if(v10){if(NSV==='sw')runSweep();else if(NSV==='mob')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}}},200)}
 const calc0=calc;calc=function(){const r=calc0.apply(this,arguments);syncForced();return r};
 const nstep=v=>{const e=10**Math.floor(Math.log10(v)),f=v/e;return e*(f<1.5?1:f<3.5?2:f<7.5?5:10)};
 function legSVG(it,pos,L,T,pw,ph){if(!it||!it.length)return '';const fs=15,rh=22,w=Math.max(...it.map(a=>a.n.length))*8.2+44,h=it.length*rh+10,
@@ -920,9 +927,9 @@ let SW=null;
 function runSweep(){const el=$('swres');if(!el)return;
  try{normExc();const m=build(),n=m.n,f0=ev($('sf0').value),f1=ev($('sf1').value),np=Math.round(ev($('sfn').value));
   if(!(f0>0&&f1>f0&&np>=2&&np<=5000))throw Error('Rango de frecuencias no válido: 0 < f mín < f máx y entre 2 y 5000 puntos');
-  if(!S.exc.length)throw Error('No hay fuerzas en la tabla de excitación (pestaña Respuesta dinámica)');
+  if(!S.exc.length)throw Error('No hay fuerzas en la tabla de excitación (pestaña Respuesta dinámica)');const EXU=excUse();
   const Fre=Array(n).fill(0),Fim=Array(n).fill(0);
-  const BR=[];S.exc.forEach(e=>{if(e[12]!=='F'){BR.push({t:e[12],ph:(+e[11]||0)*Math.PI/180,u:e.slice(1,7),p:e.slice(7,10)});return}const k=m.ids.indexOf(e[0]);if(k<0)throw Error('Excitación: el componente '+e[0]+' no es móvil');
+  const BR=[];EXU.forEach(e=>{if(e[12]!=='F'){BR.push({t:e[12],ph:(+e[11]||0)*Math.PI/180,u:e.slice(1,7),p:e.slice(7,10)});return}const k=m.ids.indexOf(e[0]);if(k<0)throw Error('Excitación: el componente '+e[0]+' no es móvil');
    const f3=e.slice(1,4),mo=cr([0,1,2].map(i=>e[7+i]-m.B[k].c[i]),f3),ph=(+e[11]||0)*Math.PI/180,Fv=Array(n).fill(0);
    for(let i=0;i<3;i++){Fv[6*k+i]+=f3[i];Fv[6*k+3+i]+=e[4+i]+mo[i]}
    for(let i=0;i<n;i++){Fre[i]+=Fv[i]*Math.cos(ph);Fim[i]+=Fv[i]*Math.sin(ph)}});
@@ -1139,7 +1146,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='30.0',APP_DATE='15-11-2026';
+const APP_VER='30.1',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
