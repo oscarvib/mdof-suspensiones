@@ -360,6 +360,7 @@ details.md>summary{font-size:15px}
 <button data-add="found">+ polín</button>
 <details class="nsd"><summary>Cómo se calcula la movilidad del polín</summary>
 <p class="mu"><b>Chapa a×b×h:</b> placa fina simplemente apoyada en su contorno (los refuerzos), con dimensiones a×b y espesor h, excitada en el punto (x, y) del taco medido desde una esquina. Se suman sus modos hasta varias veces la frecuencia calculada (y el resto como flexibilidad residual); por encima del solape modal la movilidad tiende a la de la placa infinita, Y∞ = 1/(8·√(D·μ)), con D = E·h³/(12·(1−ν²)) y μ = ρ·h.</p>
+<p class="mu"><b>Chapa con 3 lados apoyados:</b> igual, pero el lado de longitud a situado en y = b está libre (los otros tres, simplemente apoyados). La y del taco se mide desde el lado apoyado opuesto al libre. Los modos se obtienen con la solución exacta de Lévy (sen(iπx/a) en x y una función de y que cumple momento y cortante nulos en el borde libre). Para una placa cuadrada, la primera frecuencia sale ≈ 0,59 veces la de cuatro lados.</p>
 <p class="mu"><b>Rigidez + masa:</b> un grado de libertad: rigidez k hasta la frecuencia natural f₀ = √(k/m)/(2π) y masa dinámica m por encima. η es el factor de pérdidas.</p>
 <p class="mu">La velocidad del polín es v = Y·F, con F la fuerza que transmite cada taco. Solo se acopla la dirección del eje z local del taco; x e y siguen con suelo rígido. Niveles en dB re 5·10⁻⁸ m/s, valor RMS (pico/√2).</p></details>
 <h2>2. Resultados</h2>
@@ -470,7 +471,7 @@ function cell(t,i,j,v){const a=`data-t="${t}" data-i="${i}" data-j="${j}"`;
  if(t==='mount'&&j==17)return `<select ${a}>${[['','—'],['x','x'],['y','y'],['z','z']].map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select>`;
  if(t==='mount'&&j==21)return `<select ${a}><option value="">— lineal —</option>${S.curves.map(c=>`<option value="${esc(c.name)}"${c.name===v?' selected':''}>${esc(c.name)}</option>`).join('')}${v&&!cvFind(v)?`<option value="${esc(v)}" selected>${esc(v)} (no existe)</option>`:''}</select>`;
  if(t==='mount'&&j==24)return `<select ${a}><option value="">— rígido —</option>${S.found.map(f=>`<option value="${esc(f[0])}"${f[0]===v?' selected':''}>${esc(f[0])}</option>`).join('')}${v&&!S.found.some(f=>f[0]===v)?`<option value="${esc(v)}" selected>${esc(v)} (no existe)</option>`:''}</select>`;
- if(t==='found'&&j==1)return `<select ${a}><option value="chapa"${v==='chapa'?' selected':''}>chapa a×b×h</option><option value="sdof"${v==='sdof'?' selected':''}>rigidez + masa</option></select>`;
+ if(t==='found'&&j==1)return `<select ${a}><option value="chapa"${v==='chapa'?' selected':''}>chapa a×b×h, 4 lados apoyados</option><option value="chapa3"${v==='chapa3'?' selected':''}>chapa a×b×h, 3 lados apoyados (lado y=b libre)</option><option value="sdof"${v==='sdof'?' selected':''}>rigidez + masa</option></select>`;
  if(t==='mount'&&j==22)return `<input value="${esc(v==null?'':v)}" ${a} placeholder="z" list="orl" style="width:110px" title="Eje z local del taco, de la base hacia el cuerpo suspendido: z, -z, x, y, un vector (0, 0.5, 0.866) o xz:30 / yz:30">`;
  if(t==='exc'&&j==10)return `<input value="${v==null?'':v}" ${a} placeholder="por defecto" style="width:80px" title="Orden del armónico de esta fila (f = orden·rpm/60). Vacío: el orden por defecto de debajo">`;
  if(t==='mass'&&j==20)return `<select ${a}><option value=""${v?'':' selected'}>prisma</option><option value="cil"${v==='cil'?' selected':''}>cilindro</option></select>`;
@@ -771,7 +772,7 @@ function drawFoundCards(){const el=$('fcards');if(!el)return;normFound();
  el.innerHTML=S.found.map((r,i)=>{const sd=r[1]==='sdof',f=(j,lab,w)=>`<label class="fl">${lab}<input value="${r[j]==null?'':r[j]}" data-t="found" data-i="${i}" data-j="${j}" inputmode="decimal"></label>`;
   const nasg=S.mount.filter(m=>m[24]===r[0]).length;
   return `<div class="fc"><div class="fh"><input class="n" value="${esc(r[0])}" data-t="found" data-i="${i}" data-j="0" aria-label="Nombre del polín">${cell('found',i,1,r[1])}<button class="x" data-del="found" data-i="${i}" title="Eliminar este polín" aria-label="Eliminar este polín">×</button></div>
-  <div class="ff">${sd?f(11,'Rigidez k (N/m)')+f(12,'Masa dinámica m (kg)')+f(8,'Pérdidas η'):f(2,'a (m)')+f(3,'b (m)')+f(4,'Espesor h (mm)')+f(9,'Punto del taco x (m)')+f(10,'Punto del taco y (m)')+f(8,'Pérdidas η')}</div>
+  <div class="ff">${sd?f(11,'Rigidez k (N/m)')+f(12,'Masa dinámica m (kg)')+f(8,'Pérdidas η'):f(2,'a (m)')+f(3,'b (m)')+f(4,'Espesor h (mm)')+f(9,'Punto del taco x (m)')+f(10,r[1]==='chapa3'?'Punto del taco y (m, desde el lado apoyado opuesto al libre)':'Punto del taco y (m)')+f(8,'Pérdidas η')}</div>
   ${sd?'':`<details class="nsd"><summary>Material (acero por defecto)</summary><div class="ff">${f(5,'E (GPa)')+f(6,'Densidad ρ (kg/m³)')+f(7,'Poisson ν')}</div></details>`}
   <div class="fs" id="fs${i}"></div>
   <div class="cvbar"><b id="fas${i}">Tacos apoyados: ${nasg}</b><button class="sc" data-fa="all" data-i="${i}">Todos los tacos</button><button class="sc" data-fa="none" data-i="${i}">Ninguno</button></div>
@@ -790,7 +791,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nsv],[data
  if(b.dataset.fa){const i=+b.dataset.i,nm=S.found[i][0];FOPEN.add(i);S.mount.forEach((m,q)=>{if(m[16]==='acopl'||m[16]==='off')return;if(b.dataset.fa==='all')m[24]=nm;else if(m[24]===nm)m[24]=''});draw('found');calc()}});
 document.addEventListener('input',e=>{const t=e.target;if(!(t.dataset&&t.dataset.fq!==undefined))return;const q=+t.dataset.fq,i=+t.dataset.i,nm=S.found[i][0];FOPEN.add(i);
  if(t.checked)S.mount[q][24]=nm;else if(S.mount[q][24]===nm)S.mount[q][24]='';draw('found');calc()});
-function fdPrep(r){const o={name:r[0],model:r[1]==='sdof'?'sdof':'chapa',eta:+r[8]},pos=(v,t)=>{if(!(+v>0))throw Error('Polín «'+r[0]+'»: '+t+' debe ser mayor que 0');return +v};
+function fdPrep(r){const o={name:r[0],model:r[1]==='sdof'?'sdof':'chapa',free:r[1]==='chapa3',eta:+r[8]},pos=(v,t)=>{if(!(+v>0))throw Error('Polín «'+r[0]+'»: '+t+' debe ser mayor que 0');return +v};
  if(!(o.eta>=0&&o.eta<1))throw Error('Polín «'+r[0]+'»: el factor de pérdidas η debe estar entre 0 y 1');
  if(o.model==='sdof'){o.k=pos(r[11],'la rigidez k');o.m=pos(r[12],'la masa dinámica m');o.f0=Math.sqrt(o.k/o.m)/(2*Math.PI);o.ens=()=>{};return o}
  o.a=pos(r[2],'a');o.b=pos(r[3],'b');o.h=pos(r[4],'el espesor h')/1e3;o.E=pos(r[5],'E')*1e9;o.rho=pos(r[6],'ρ');o.nu=+r[7];
@@ -799,10 +800,25 @@ function fdPrep(r){const o={name:r[0],model:r[1]==='sdof'?'sdof':'chapa',eta:+r[
  o.D=o.E*o.h**3/(12*(1-o.nu*o.nu));o.mu=o.rho*o.h;o.c0=Math.PI**2*Math.sqrt(o.D/o.mu);o.Yinf=1/(8*Math.sqrt(o.D*o.mu));
  o.nd=o.a*o.b/2*Math.sqrt(o.mu/o.D);o.fM=o.eta>0?1/(Math.PI*o.eta*o.nd):Infinity;o.f1=o.c0*((1/o.a)**2+(1/o.b)**2)/(2*Math.PI);
  o.wc=0;o.md=[];
- o.w1=o.c0*((1/o.a)**2+(1/o.b)**2);o.tl=o.a*o.b/(4*Math.PI)*Math.sqrt(o.mu/o.D)/(4*(o.mu*o.a*o.b/4));o.ens=wc=>{wc=Math.max(wc,12*o.w1);if(wc<=o.wc)return;wc=Math.max(wc,1.5*o.wc);const md=[],M=o.mu*o.a*o.b/4;
-  for(let i=1;md.length<2e5;i++){if(o.c0*((i/o.a)**2+(1/o.b)**2)>wc)break;
+ o.w1=o.c0*((1/o.a)**2+(1/o.b)**2)*(o.free?.25:1);o.tl=o.a*o.b/(4*Math.PI)*Math.sqrt(o.mu/o.D)/(4*(o.mu*o.a*o.b/4));o.ens=wc=>{wc=Math.max(wc,12*o.w1);if(wc<=o.wc)return;wc=Math.max(wc,1.5*o.wc);const md=[],M=o.mu*o.a*o.b/4;
+  if(o.free){const nu=o.nu,b=o.b,sq=Math.sqrt(o.D/o.mu),kmax=Math.sqrt(wc/sq),Y0=o.y0;
+   for(let i=1;md.length<2e5;i++){const al=i*Math.PI/o.a,a2=al*al,sx=Math.sin(al*o.x0),dk=Math.min(Math.PI/(12*b),al/20);
+    const h=k=>{const be=Math.sqrt(a2+k*k),tb=Math.tanh(be*b),P=be*be-nu*a2,Qb=be*be-(2-nu)*a2;
+     if(k>al){const g=Math.sqrt(k*k-a2),sg=g*b<1e-9?b:Math.sin(g*b)/g;return -P*(g*g+(2-nu)*a2)*tb*Math.cos(g*b)+be*(g*g+nu*a2)*Qb*sg}
+     const d=Math.sqrt(Math.max(a2-k*k,0)),td=d*b<1e-9?b:Math.tanh(d*b)/d;return P*(d*d-(2-nu)*a2)*tb+be*(nu*a2-d*d)*Qb*td};
+    let k0=dk*1e-3,h0=h(k0),nf=0;
+    for(let k1=dk;k1<=kmax+dk;k1+=dk){const h1=h(k1);if(h0*h1<0){let lo=k0,hi=k1,hl=h0;for(let q=0;q<60;q++){const mid=.5*(lo+hi),hm=h(mid);if(hl*hm<=0)hi=mid;else{lo=mid;hl=hm}}
+      const k=.5*(lo+hi);if(k<=kmax){nf++;const be=Math.sqrt(a2+k*k),R=y=>(Math.exp(be*(y-b))-Math.exp(-be*(y+b)))/(1-Math.exp(-2*be*b));let Yf;
+       if(k>al){const g=Math.sqrt(k*k-a2),A=(g*g+nu*a2)*Math.sin(g*b),B=be*be-nu*a2;Yf=y=>A*R(y)+B*Math.sin(g*y)}
+       else{const d=Math.sqrt(Math.max(a2-k*k,1e-18)),R2=y=>(Math.exp(d*(y-b))-Math.exp(-d*(y+b)))/(1-Math.exp(-2*d*b)),A=d*d-nu*a2,B=-(be*be-nu*a2);Yf=y=>A*R(y)+B*R2(y)}
+       const N=400,hh=b/N;let I=0;for(let n=0;n<=N;n++){const y=n*hh,v=Yf(y);I+=(n===0||n===N?1:n%2?4:2)*v*v}I*=hh/3;
+       const yy=Yf(Y0),Mg=o.mu*(o.a/2)*I;if(I>0)md.push([k*k*sq,sx*sx*yy*yy/Mg])}}
+      h0=h1;k0=k1}
+    if(!nf&&i>1)break}}
+  else for(let i=1;md.length<2e5;i++){if(o.c0*((i/o.a)**2+(1/o.b)**2)>wc)break;
    for(let j=1;md.length<2e5;j++){const w=o.c0*((i/o.a)**2+(j/o.b)**2);if(w>wc)break;const q=Math.sin(i*Math.PI*o.x0/o.a)*Math.sin(j*Math.PI*o.y0/o.b);md.push([w,q*q/M])}}
   o.md=md;o.wc=wc};
+ if(o.free){o.ens(0);o.f1=Math.min(...o.md.map(q=>q[0]))/(2*Math.PI)}
  return o}
 /* movilidad compleja Y = v/F (convención e^{iωt}) */
 function fdY(F,w){if(F.model==='sdof'){const dr=F.k-w*w*F.m,di=F.k*F.eta,d=dr*dr+di*di;return[w*di/d,w*dr/d]}
@@ -825,7 +841,7 @@ function drawFmob(){const el=$('fmob');if(!el)return;normFound();
   ser.push({c,v});leg.push({n:r[0],c});
   ser.push({c,v:xs.map(f=>{const w=2*Math.PI*f;return fy(w/Ks,w)}),d:'2 5',w:1.6});leg.push({n:r[0]+' · rigidez estática K = '+(Ks/1e6).toPrecision(3)+' MN/m',c,d:'2 5'});
   if(F.model==='chapa'){ser.push({c,v:xs.map(f=>{const w=2*Math.PI*f;return fy(F.Yinf,w)}),d:'8 5',w:1.8});leg.push({n:r[0]+' · placa infinita Y∞ = '+g(20*Math.log10(F.Yinf),1)+' dB'+(ac?' (A = ω·Y∞)':''),c,d:'8 5'});
-   rows.push([esc(r[0]),'chapa '+g(F.a,3)+'×'+g(F.b,3)+' m, '+g(F.h*1e3,1)+' mm',g(F.f1,1),g(F.nd,4),isFinite(F.fM)?g(F.fM,0):'—',g(20*Math.log10(F.Yinf),1),used[r[0]]||0])}
+   rows.push([esc(r[0]),'chapa '+g(F.a,3)+'×'+g(F.b,3)+' m, '+g(F.h*1e3,1)+' mm'+(F.free?' (3 lados)':''),g(F.f1,1),g(F.nd,4),isFinite(F.fM)?g(F.fM,0):'—',g(20*Math.log10(F.Yinf),1),used[r[0]]||0])}
   else rows.push([esc(r[0]),'rigidez '+(F.k/1e6).toPrecision(3)+' MN/m + masa '+F.m+' kg','f₀ = '+g(F.f0,1),'—','—','—',used[r[0]]||0])});
  el.innerHTML=ser.length?chartSVG({lx:mlx,xs,ser,lg:false,tight:true,hl:[],leg,lpos:'bl',ylab:$('fmq').value==='a'?'|A| (dB re 1 (m/s²)/N)':'|Y| (dB re 1 m/s/N)',xlab:'Frecuencia (Hz)'}):''}
 function drawFst(){const el=$('fst');if(!el)return;if(!R2||!R2.res||!R2.res[0].stp){el.innerHTML='';return}
@@ -1123,7 +1139,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.9',APP_DATE='15-11-2026';
+const APP_VER='30.0',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
