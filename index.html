@@ -379,7 +379,8 @@ details.md>summary{font-size:15px}
 <div id="fres"></div>
 </div>
 <div id="nv2" hidden>
-<div class="cvbar nocalc"><label>Frecuencia máxima (Hz) <input id="ffx" value="1000" size="6"></label><label><input type="checkbox" id="mlx"> eje de frecuencia logarítmico</label></div>
+<div class="cvbar nocalc"><label>Frecuencia máxima (Hz) <input id="ffx" value="1000" size="6"></label><label><input type="checkbox" id="mlx"> eje de frecuencia logarítmico</label><label>Magnitud <select id="fmq"><option value="a">acelerancia A = a/F (dB re 1 (m/s²)/N)</option><option value="v">movilidad Y = v/F (dB re 1 m/s/N)</option></select></label></div>
+<p class="mu">Línea de trazos fina: rigidez estática constante K (valor en la leyenda). Línea de trazos gruesa: placa infinita (solo chapa). Las dos son referencias; el cálculo usa la curva continua.</p>
 <div id="fmob"></div>
 </div>
 <details class="nsd"><summary>Opciones avanzadas</summary><p>Cómo se acopla el polín con el cálculo: <select id="fcp"><option value="s">polín flexible en serie con cada taco (modifica la respuesta dinámica)</option><option value="r">suelo rígido y movilidad en postproceso (fuerza con polín rígido × movilidad)</option></select></p></details>
@@ -817,11 +818,16 @@ function drawFmob(){const el=$('fmob');if(!el)return;normFound();
  const used={};S.mount.forEach(r=>{if(r[24])used[r[24]]=(used[r[24]]||0)+1});
  const rows=[],ser=[],hl=[],leg=[],N=1500,xs=[],mlx=$('mlx').checked;for(let i=1;i<=N;i++)xs.push(mlx?fmx*1e-3*(1e3)**(i/N):fmx*i/N);
  S.found.forEach((r,i)=>{let F;try{F=fdPrep(r)}catch(e){rows.push([esc(r[0]),'<span class="err">'+esc(e.message)+'</span>','','','','',used[r[0]]||0]);return}
-  F.ens(2.5*2*Math.PI*fmx);const c=COL[i%8],v=xs.map(f=>{const Y=fdY(F,2*Math.PI*f);return 20*Math.log10(Math.max(Math.hypot(Y[0],Y[1]),1e-30))});
+  F.ens(2.5*2*Math.PI*fmx);const c=COL[i%8],ac=$('fmq').value==='a',pw=ac?1:0,
+   fy=(Y,w)=>20*Math.log10(Math.max(Y*(ac?w:1),1e-30)),
+   v=xs.map(f=>{const w=2*Math.PI*f,Y=fdY(F,w);return fy(Math.hypot(Y[0],Y[1]),w)});
+  let Ks;if(F.model==='sdof')Ks=F.k;else{let C=F.tl/F.wc;for(const[wn,g2]of F.md)C+=g2/(wn*wn);Ks=1/C}
   ser.push({c,v});leg.push({n:r[0],c});
-  if(F.model==='chapa'){hl.push({v:20*Math.log10(F.Yinf),c});rows.push([esc(r[0]),'chapa '+g(F.a,3)+'×'+g(F.b,3)+' m, '+g(F.h*1e3,1)+' mm',g(F.f1,1),g(F.nd,4),isFinite(F.fM)?g(F.fM,0):'—',g(20*Math.log10(F.Yinf),1),used[r[0]]||0])}
+  ser.push({c,v:xs.map(f=>{const w=2*Math.PI*f;return fy(w/Ks,w)}),d:'2 5',w:1.6});leg.push({n:r[0]+' · rigidez estática K = '+(Ks/1e6).toPrecision(3)+' MN/m',c,d:'2 5'});
+  if(F.model==='chapa'){ser.push({c,v:xs.map(f=>{const w=2*Math.PI*f;return fy(F.Yinf,w)}),d:'8 5',w:1.8});leg.push({n:r[0]+' · placa infinita Y∞ = '+g(20*Math.log10(F.Yinf),1)+' dB'+(ac?' (A = ω·Y∞)':''),c,d:'8 5'});
+   rows.push([esc(r[0]),'chapa '+g(F.a,3)+'×'+g(F.b,3)+' m, '+g(F.h*1e3,1)+' mm',g(F.f1,1),g(F.nd,4),isFinite(F.fM)?g(F.fM,0):'—',g(20*Math.log10(F.Yinf),1),used[r[0]]||0])}
   else rows.push([esc(r[0]),'rigidez '+(F.k/1e6).toPrecision(3)+' MN/m + masa '+F.m+' kg','f₀ = '+g(F.f0,1),'—','—','—',used[r[0]]||0])});
- el.innerHTML=ser.length?chartSVG({lx:mlx,xs,ser,lg:false,tight:true,hl,leg,lpos:'bl',ylab:'|Y| (dB re 1 m/s/N)',xlab:'Frecuencia (Hz)'}):''}
+ el.innerHTML=ser.length?chartSVG({lx:mlx,xs,ser,lg:false,tight:true,hl:[],leg,lpos:'bl',ylab:$('fmq').value==='a'?'|A| (dB re 1 (m/s²)/N)':'|Y| (dB re 1 m/s/N)',xlab:'Frecuencia (Hz)'}):''}
 function drawFst(){const el=$('fst');if(!el)return;if(!R2||!R2.res||!R2.res[0].stp){el.innerHTML='';return}
  const hv=$('fhs').value||'tot',sel=hv==='tot'?R2.res:[R2.res.find(r=>'h'+r.o===hv)||R2.res[0]],ns=R2.rpm.length,dr=$('rdr').value,di={x:0,y:1,z:2}[dr],dn={x:'x',y:'y',z:'z',xyz:'x+y+z'}[dr],G=R2.G,
   en=(pick,s)=>di!==undefined?sel.reduce((t,r)=>t+pick(r.stp[s])[di]**2,0):sel.reduce((t,r)=>t+pick(r.stp[s]).reduce((u,v)=>u+v*v,0),0),
@@ -859,7 +865,7 @@ function drawFnd(){const el=$('fres');if(!el)return;if(!R2){el.innerHTML='';retu
   chartSVG({xs:R2.rpm,ser,lg:false,tight:true,leg,lpos:'tl',ylab:'Velocidad del polín, dir. z (dB re 5·10⁻⁸ m/s)',xlab:'Velocidad de giro (rpm)'})+
   '<h3 class="gh">Tabla a '+g(rpmT,0)+' rpm</h3>'+tt+'<h3 class="gh">Por armónico a '+g(rpmT,0)+' rpm</h3>'+th+
   '<p class="mu">La suma energética suma las velocidades cuadráticas de todos los tacos (fuentes incoherentes); la media por taco es esa suma dividida por el número de tacos con polín.</p>'}
-document.addEventListener('input',e=>{if(e.target.id==='fhs'||e.target.id==='fmt'||e.target.id==='frp'||e.target.id==='rdr'){drawFnd();drawFst()}if(e.target.id==='ffx'||e.target.id==='mlx')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}});
+document.addEventListener('input',e=>{if(e.target.id==='fhs'||e.target.id==='fmt'||e.target.id==='frp'||e.target.id==='rdr'){drawFnd();drawFst()}if(e.target.id==='ffx'||e.target.id==='mlx'||e.target.id==='fmq')try{drawFmob()}catch(er){$('fmob').innerHTML='<p class="err">'+er.message+'</p>'}});
 
 /* ---------- barrido en frecuencia: carga a todas las frecuencias ---------- */
 function freqSolve(m,w,Fre,Fim,FM,cpl,BR){const n=m.n,A=Z(2*n,2*n);
@@ -1050,7 +1056,7 @@ function plotT(t,ser,un,nm0,hl){const nm=nm0||(un==='mm'?'Deformación':'Acelera
 /* ---------- archivo: menú, abrir y guardar (en el equipo) ---------- */
 const MIR=[['cr0','cr0b'],['cr1','cr1b'],['cmg','cmgb'],['r0','r0b'],['r1','r1b']];
 document.addEventListener('input',e=>{const id=e.target.id;for(const [a,b] of MIR){if(id===a)$(b).value=e.target.value;else if(id===b)$(a).value=e.target.value}},true);
-const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','cH','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct','cvten'];
+const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','cH','fmq','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct','cvten'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT=[{description:'Cálculo MDOF (*.mdof.json)',accept:{'application/json':['.json']}}];
 let FH=null,CURP='',DLN='',DEF=null,SNAP='';
@@ -1117,7 +1123,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.8',APP_DATE='15-11-2026';
+const APP_VER='29.9',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
