@@ -226,6 +226,7 @@ details.md>summary{font-size:15px}
 <div class="cvbar"><label>Figura <select id="fg_type"><option value="F">Fuerza – deformación</option><option value="K">Rigidez tangente</option><option value="FK">Fuerza y rigidez (dos paneles)</option><option value="R">Rigidez radial</option></select></label>
 <label>Colores <select id="fg_col"><option value="c">Color</option><option value="bn">Blanco y negro</option></select></label>
 <label>Ancho <input class="sm" id="fg_w" value="1000"> × alto <input class="sm" id="fg_h" value="620"> px</label>
+<label>Letras <select id="fg_fs"><option value="1">normales</option><option value="1.3">grandes</option><option value="1.6">muy grandes</option><option value="2">extra grandes</option></select></label>
 <label>Resolución PNG <select id="fg_res"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select></label></div>
 <div class="cvbar"><label class="opt oi"><input type="checkbox" id="fg_title"> Título</label><input class="cn" id="fg_ttxt" style="width:260px" placeholder="Título (vacío: automático)">
 <label class="opt oi"><input type="checkbox" id="fg_pts"> Puntos de ensayo</label><label class="opt oi"><input type="checkbox" id="fg_ten"> Tracción</label><label class="opt oi"><input type="checkbox" id="fg_ext"> Extrapolación</label><label class="opt oi"><input type="checkbox" id="fg_op"> Punto de trabajo</label>
@@ -1116,7 +1117,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.6',APP_DATE='15-11-2026';
+const APP_VER='29.7',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1790,15 +1791,16 @@ function cvGr(CW,c,nm,ops,ids,op){op=op||{};const ed=!!op.edit,sub='',SB=op.sub|
   marks:ops.map(o=>({x:o.P,y:o.kx,c:o.sel?'#7048e8':'#2f9e44',s:o.sel?1.5:1,t:o.mount+': kx = '+g(o.kx,3)+' kN/mm'})),leg:[{c:'#2a7de1',t:'kx'},{c:'#e8590c',t:'ky'}]});
  }
 /* ---------- figura de curva para informe (SVG autónomo, estilo publicación) ---------- */
-const FIGD={type:'F',col:'c',w:1000,h:620,title:1,ttxt:'',pts:1,ext:1,ten:1,op:1,grid:1,leg:1,dec:1,res:3};
+const FIGD={type:'F',col:'c',w:1000,h:620,title:1,ttxt:'',pts:1,ext:1,ten:1,op:1,grid:1,leg:1,dec:1,res:3,fs:1.3};
 let FIG=Object.assign({},FIGD);
 try{const t=localStorage.getItem('mdofFig');if(t)FIG=Object.assign({},FIGD,JSON.parse(t))}catch(e){}
 function repFig(cv,o){o=Object.assign({},FIG,o||{});let c;try{c=compileCurve(cv)}catch(e){return ''}if(!c.ok)return '';
- let W=Math.max(300,Math.min(3000,+o.w||1000)),Hh=Math.max(240,Math.min(3000,+o.h||620)),fs=Math.round(Math.max(11,W/62)),bn=o.col==='bn',
+ let W=Math.max(300,Math.min(3000,+o.w||1000)),Hh=Math.max(240,Math.min(3000,+o.h||620)),fs=Math.round(Math.max(11,W/62)*(+o.fs||1)),bn=o.col==='bn',
   CB=bn?'#111':'#1f5fbf',CO=bn?'#555':'#d9480f',CG=bn?'#111':'#2b8a3e',GR='#d7dbe0',AX='#222',
   nm=cv.name,ops=OPS.filter(a=>a.curve===nm),xc=c.comp.xmax,xt=c.own?c.ten.xmax:xc,tens=o.ten&&(c.own||true),
   fm=(v,dec)=>{let t=(+v).toFixed(dec);if(dec>0)t=t.replace(/\.?0+$/,'');if(t==='-0')t='0';return o.dec?t.replace('.',','):t},
-  dd=st=>st>=1?0:Math.min(6,Math.ceil(-Math.log10(st)+1e-9));
+  fy=(v,dec)=>{let t=(+v).toFixed(dec);if(/^-0(\.0*)?$/.test(t))t=t.slice(1);return o.dec?t.replace('.',','):t},
+  dd=st=>{for(let k=0;k<6;k++)if(Math.abs(st*10**k-Math.round(st*10**k))<1e-6*Math.max(1,st*10**k))return k;return 6};
  let uid=0,svg='';const T0=o.title?Math.round(fs*2.6):Math.round(fs*.8);
  if(o.title){const tx=(o.ttxt||'').trim()||'Curva fuerza-deformación del taco '+nm;svg+=`<text x="${W/2}" y="${Math.round(fs*1.7)}" text-anchor="middle" font-size="${Math.round(fs*1.3)}" font-weight="bold" fill="${AX}">${esc(tx)}</text>`}
  const panel=P=>{const id='fc'+(uid++),{x,y,w,h,ser,dots,marks,xr}=P;
@@ -1806,7 +1808,7 @@ function repFig(cv,o){o=Object.assign({},FIG,o||{});let c;try{c=compileCurve(cv)
   let y0=Math.min(0,...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));if(!(y1>y0))y1=y0+1;const sy=nstep((y1-y0)/6);y0=Math.floor(y0/sy+1e-9)*sy;y1=Math.ceil(y1/sy-1e-9)*sy;
   const sx=nstep((xr[1]-xr[0])/8),X=v=>x+w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>y+h-h*(v-y0)/(y1-y0),dy=dd(sy),dx=dd(sx);let s='';
   s+=`<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>`;
-  for(let v=Math.ceil(y0/sy-1e-9)*sy;v<=y1+sy*1e-6;v+=sy){const yy=Y(v);if(o.grid)s+=`<line x1="${x}" x2="${x+w}" y1="${yy}" y2="${yy}" stroke="${GR}" stroke-width="1"/>`;s+=`<line x1="${x-6}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${AX}" stroke-width="1.2"/><text x="${x-10}" y="${yy+fs*.35}" text-anchor="end" font-size="${fs}" fill="${AX}">${fm(v,dy)}</text>`}
+  for(let v=Math.ceil(y0/sy-1e-9)*sy;v<=y1+sy*1e-6;v+=sy){const yy=Y(v);if(o.grid)s+=`<line x1="${x}" x2="${x+w}" y1="${yy}" y2="${yy}" stroke="${GR}" stroke-width="1"/>`;s+=`<line x1="${x-6}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${AX}" stroke-width="1.2"/><text x="${x-10}" y="${yy+fs*.35}" text-anchor="end" font-size="${fs}" fill="${AX}">${fy(v,dy)}</text>`}
   for(let v=Math.ceil(xr[0]/sx-1e-9)*sx;v<=xr[1]+sx*1e-6;v+=sx){const xx=X(v);if(o.grid)s+=`<line x1="${xx}" x2="${xx}" y1="${y}" y2="${y+h}" stroke="${GR}" stroke-width="1"/>`;s+=`<line x1="${xx}" x2="${xx}" y1="${y+h}" y2="${y+h+6}" stroke="${AX}" stroke-width="1.2"/>`;if(P.xlab!==null)s+=`<text x="${xx}" y="${y+h+6+fs*1.15}" text-anchor="middle" font-size="${fs}" fill="${AX}">${fm(v,dx)}</text>`}
   if(xr[0]<0&&xr[1]>0)s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${y}" y2="${y+h}" stroke="#777" stroke-width="1.2"/>`;
   if(y0<0&&y1>0)s+=`<line x1="${x}" x2="${x+w}" y1="${Y(0)}" y2="${Y(0)}" stroke="#777" stroke-width="1.2"/>`;
@@ -1850,9 +1852,9 @@ function repFig(cv,o){o=Object.assign({},FIG,o||{});let c;try{c=compileCurve(cv)
 function figPng(svg,scale){return new Promise((res,rej)=>{const m=/viewBox="0 0 (\d+) (\d+)"/.exec(svg),W=+m[1],H=+m[2],img=new Image();
  img.onload=()=>{const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(Error('no se pudo crear la imagen')),'image/png')};
  img.onerror=()=>rej(Error('no se pudo dibujar la figura'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
-function figRead(){const g=i=>$('fg_'+i);if(!g('type'))return;FIG={type:g('type').value,col:g('col').value,w:+g('w').value||1000,h:+g('h').value||620,title:+g('title').checked,ttxt:g('ttxt').value,pts:+g('pts').checked,ext:+g('ext').checked,ten:+g('ten').checked,op:+g('op').checked,grid:+g('grid').checked,leg:+g('leg').checked,dec:+g('dec').checked,res:+g('res').value||3};
+function figRead(){const g=i=>$('fg_'+i);if(!g('type'))return;FIG={type:g('type').value,col:g('col').value,w:+g('w').value||1000,h:+g('h').value||620,title:+g('title').checked,ttxt:g('ttxt').value,pts:+g('pts').checked,ext:+g('ext').checked,ten:+g('ten').checked,op:+g('op').checked,grid:+g('grid').checked,leg:+g('leg').checked,dec:+g('dec').checked,res:+g('res').value||3,fs:+g('fs').value||1.3};
  try{localStorage.setItem('mdofFig',JSON.stringify(FIG))}catch(e){}}
-function figForm(){const g=i=>$('fg_'+i);if(!g('type'))return;g('type').value=FIG.type;g('col').value=FIG.col;g('w').value=FIG.w;g('h').value=FIG.h;g('ttxt').value=FIG.ttxt;g('res').value=FIG.res;['title','pts','ext','ten','op','grid','leg','dec'].forEach(k=>g(k).checked=!!FIG[k])}
+function figForm(){const g=i=>$('fg_'+i);if(!g('type'))return;g('type').value=FIG.type;g('col').value=FIG.col;g('w').value=FIG.w;g('h').value=FIG.h;g('ttxt').value=FIG.ttxt;g('res').value=FIG.res;g('fs').value=String(FIG.fs||1.3);['title','pts','ext','ten','op','grid','leg','dec'].forEach(k=>g(k).checked=!!FIG[k])}
 function cvFig(){const el=$('cvfig');if(!el)return;if(!CW){el.innerHTML='';return}const s=repFig(CW);
  el.innerHTML=s?s.replace(/ width="\d+" height="\d+"/,' style="width:100%;max-width:'+Math.min(1000,+FIG.w||1000)+'px;height:auto;display:block;border:1px solid var(--bd);border-radius:6px;background:#fff"'):'<p class="mu">Define al menos dos puntos de compresión para ver la figura.</p>'}
 const figName=ext=>((CW&&CW.name)||'curva').replace(/[^\w.-]+/g,'_')+'_'+FIG.type+'.'+ext;
