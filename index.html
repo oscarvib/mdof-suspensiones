@@ -257,7 +257,7 @@ details.md>summary{font-size:15px}
 <div class="cvbar nocalc"><label>Normalización de las deformadas <select id="mnm"><option value="max">máximo = 1</option><option value="tr">máxima traslación = 1</option><option value="mass">masa unitaria (φᵀMφ = 1)</option></select></label><label>Orientación <select id="mor"><option value="c">modos en columnas</option><option value="r">modos en filas</option></select></label></div>
 <div class="mgrid"><div><div id="resmod" class="card pad"></div></div><div id="v3hostM"></div></div>
 <h3 class="gh">Diagrama de Campbell</h3>
-<p>rpm mín <input class="sm" id="cr0" value="300"> rpm máx <input class="sm" id="cr1" value="1800"> margen ± <input class="sm" id="cmg" value="10"> % &nbsp; rango de cálculo: rpm mín <input class="sm" id="r0b" value="300"> rpm máx <input class="sm" id="r1b" value="1800"> &nbsp; órdenes (multiplicadores separados por comas) <input class="cn" id="cord" value="1, 2, 3, 6" style="width:170px"> &nbsp; f máx del gráfico (Hz, vacío = automático) <input class="sm" id="cy" value=""></p>
+<p>rpm mín <input class="sm" id="cr0" value="300"> rpm máx <input class="sm" id="cr1" value="1800"> margen ± <input class="sm" id="cmg" value="10"> % &nbsp; rango de cálculo: rpm mín <input class="sm" id="r0b" value="300"> rpm máx <input class="sm" id="r1b" value="1800"> &nbsp; órdenes (multiplicadores separados por comas) <input class="cn" id="cord" value="1, 2, 3, 6" style="width:170px"> &nbsp; f máx del gráfico (Hz, vacío = automático) <input class="sm" id="cy" value=""> &nbsp; alto del gráfico (px, 430 = antiguo) <input class="sm" id="cH" value="700"></p>
 <div id="camp"></div><div id="campt"></div>
 </section>
 <section class="tp" id="tp4" role="tabpanel" aria-labelledby="tab4" hidden>
@@ -1050,7 +1050,7 @@ function plotT(t,ser,un,nm0,hl){const nm=nm0||(un==='mm'?'Deformación':'Acelera
 /* ---------- archivo: menú, abrir y guardar (en el equipo) ---------- */
 const MIR=[['cr0','cr0b'],['cr1','cr1b'],['cmg','cmgb'],['r0','r0b'],['r1','r1b']];
 document.addEventListener('input',e=>{const id=e.target.id;for(const [a,b] of MIR){if(id===a)$(b).value=e.target.value;else if(id===b)$(a).value=e.target.value}},true);
-const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct','cvten'];
+const PIDS=['shst','ovon','ova','ovT','mgp','mgk','fcp','fmt','ffx','frp','sf0','sf1','sfn','slx','mlx','sq','sax','slg','spm','sdr','rdr','cons','r0','r1','rn','ord','exz','rngc','vsel','sa1','sa2','sa3','sT','ma','mT','sTt','sdt','gapm','gapd','shi','nlop','shnl','cr0','cr1','cmg','cord','cy','cH','ptd','mx1','mx2','mx3','mz','mcb','msm','msh','msa','msd','rpt','rpn','rp0','rp1','rp2','rp3','rp4','rp5','rpct','cvten'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FT=[{description:'Cálculo MDOF (*.mdof.json)',accept:{'application/json':['.json']}}];
 let FH=null,CURP='',DLN='',DEF=null,SNAP='';
@@ -1117,7 +1117,7 @@ document.addEventListener('click',e=>{const m=$('mmenu');if(e.target.id==='mfile
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='s'){e.preventDefault();(e.shiftKey?A.saveas:A.save)()}else if(k==='o'&&!e.shiftKey){e.preventDefault();A.open()}});
 
-const APP_VER='29.7',APP_DATE='15-11-2026';
+const APP_VER='29.8',APP_DATE='15-11-2026';
 $('appver').innerHTML='Versión '+APP_VER+'<small>'+APP_DATE+'</small><small id="offst"></small>';
 const TT=[['Modelo','Sólidos rígidos sobre suspensiones elásticas (6·N gdl). Los campos aceptan expresiones, p. ej. 1.8*6E+06.'],['Curvas de tacos','Curvas fuerza-deformación de tacos no lineales: ver, editar y aceptar.'],['Cálculo estático','Cargas, casos de carga y deformaciones en reposo.'],['Modal','Frecuencias naturales, modos y diagrama de Campbell.'],['Respuesta dinámica','Respuesta forzada por excitación armónica.'],['Choque','Choque de medio seno en el dominio del tiempo.'],['Choque modal (SRS)','Choque por especificación o por espectro de respuesta.'],['Informe','Genera el informe con los apartados que marques.'],['Vista 3D','Geometría del modelo, modos animados, deformadas estáticas y vectores de carga.'],['Tacos en el cálculo','Dónde trabaja cada taco (curva o rigidez lineal) en el caso de cálculo elegido.'],['Ruido estructural (polín)','Movilidad de la estructura bajo los tacos y nivel de velocidad transmitido al polín.']];
 function goTab(k,foc){
@@ -1209,7 +1209,7 @@ function drawCamp(){const el=$('camp'),tb=$('campt');try{
  if(!(a>=0&&b>a&&mg>=0)){el.innerHTML='<p class="err">Rango de rpm o margen no válidos</p>';tb.innerHTML='';return}
  const rc0=ev($('r0').value),rc1=ev($('r1').value),lo=a*(1-mg),hi=b*(1+mg),okc=rc0>=0&&rc1>rc0,x0=okc?rc0:0,xm=okc?rc1:hi*1.1,fm=MODF.length?Math.max(...MODF):0;
  let ym=ev($('cy').value);if(!(ym>0))ym=Math.max(fm*1.2,10);
- const W=900,H=430,L=72,R=135,T=20,Bt=52,X=r=>L+(W-L-R)*(r-x0)/(xm-x0),Y=f=>H-Bt-(H-T-Bt)*f/ym;
+ const W=900,H=Math.min(1400,Math.max(300,ev($('cH').value)||700)),L=72,R=135,T=20,Bt=52,X=r=>L+(W-L-R)*(r-x0)/(xm-x0),Y=f=>H-Bt-(H-T-Bt)*f/ym;
  const ns=v=>{const e=10**Math.floor(Math.log10(v/5)),f=v/5/e;return e*(f<1.5?1:f<3.5?2:f<7.5?5:10)};
  const cx=v=>Math.min(Math.max(v,x0),xm),bd=(u,w,c)=>cx(w)>cx(u)?`<rect x="${X(cx(u))}" y="${T}" width="${X(cx(w))-X(cx(u))}" height="${H-T-Bt}" fill="${c}"/>`:'';
  let s=bd(lo,hi,'rgba(245,159,0,.10)')+bd(a,b,'rgba(46,160,67,.14)');
